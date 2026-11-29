@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apnea Telemonitor · BIME 441</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: biosensor lab console with a telemedicine link; plain words, measured values, estimates labelled.
+   IDEA: a chart-recorder sheet: millimetre grid ground, flat cards with a signal-coloured edge, top tab bar.
+   COLOUR and TYPE: pale green-grey paper, deep teal ink, one colour per biosensor (SpO2 cobalt, ECG red, breath rate teal); Schibsted Grotesk.
+   LAYOUT: top tab bar (Night, Live, Telemedicine, Sensors, Trends, Records, Profile); one column on phones, two from 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2ee,#0d0e0f);--card:light-dark(#fff,#17181a);--ink:light-dark(#131313,#f0f0ec);--ink2:light-dark(#5c5e5a,#a3a59f);--ink3:light-dark(#8b8d88,#74766f);--line:light-dark(#e3e3dd,#2b2c2e);--wash:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.08));
+--sky:light-dark(#d4e8f2,#14262f);--sage:light-dark(#e0edcf,#1b2617);--butter:light-dark(#f6eaaf,#2a2511);--lilac:light-dark(#e7e1f5,#211c2e);--peach:light-dark(#f9e0d1,#2d1f17);
+--c-sp:light-dark(#257de0,#338ced);--c-hr:light-dark(#f47230,#e76624);--c-br:light-dark(#00b894,#00a888);--c-sleep:light-dark(#6a4ce2,#9887ef);--c-ahi:light-dark(#f2a600,#d28e05);--c-self:light-dark(#f2a600,#d28e05);
+--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--nav:light-dark(#141414,#26272a);--navink:#f0f0ec}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(4vw,14px) 128px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:500;letter-spacing:-.025em;margin:4px 0 18px;text-wrap:balance}
+h2{font-size:18px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--card);border-radius:26px;padding:20px;position:relative}
+.sky{background:var(--sky)}.sage{background:var(--sage)}.butter{background:var(--butter)}.lilac{background:var(--lilac)}.peach{background:var(--peach)}
+.lbl{font-size:14px;color:var(--ink2)}.sm{font-size:13px;color:var(--ink2)}
+.big{font-size:clamp(42px,8vw,58px);font-weight:400;letter-spacing:-.035em;line-height:1;margin:10px 0 6px}
+.unit{font-size:17px;letter-spacing:0;color:var(--ink2);margin-left:5px}
+.hd{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.hd .t{display:flex;align-items:center;gap:10px;font-weight:500}
+.icb{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none}
+.card.plain .icb{background:var(--bg)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--card);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.btn{min-height:44px;border-radius:999px;padding:0 18px;border:0;background:var(--ink);color:var(--bg);font:500 15px/1 inherit;display:inline-flex;align-items:center;gap:8px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.red{background:var(--crit);color:#fff}
+.btn:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c-sp);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-bottom:14px}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+.g3{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-bottom:14px}
+@media(min-width:900px){.g2{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.span2{grid-column:span 2}}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.av{width:48px;height:48px;border-radius:50%;background:var(--lilac);display:grid;place-items:center;font-weight:600;flex:none}
+.nm{font-weight:600;font-size:17px;line-height:1.2}
+.chip{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:0 14px;min-height:44px;border-radius:999px;background:var(--card);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.demo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:10px 10px 10px 14px;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.demo span{flex:1 1 260px}.btn.s{min-height:38px;font-size:14px;padding:0 14px}
+.fig{position:relative;min-height:180px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.tall{min-height:270px}.fig.hy{min-height:150px}
+svg .ax{font-size:11px;fill:var(--ink3);font-family:inherit}svg .axl{font-size:12px;fill:var(--ink2);font-family:inherit}
+svg .gr{stroke:var(--line);stroke-width:1}
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.4;max-width:250px;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.ring{width:118px;height:118px}
+.meter{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:13px;color:var(--ink2);margin-top:7px}
+.meter b{font-weight:500;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.trk{height:8px;border-radius:9px;background:var(--wash);overflow:hidden}.trk i{display:block;height:100%;border-radius:9px;background:var(--c-sleep)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:8px}.lg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+.list{display:grid;gap:2px;margin-top:10px}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}.li .tm{font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.cause{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.cause.bz{background:color-mix(in srgb,var(--crit) 14%,transparent)}.cause.sf{background:color-mix(in srgb,var(--c-self) 22%,transparent)}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink2);font:500 14px inherit;min-height:38px;padding:0 15px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding-bottom:4px;scrollbar-width:none}
+.mchip{flex:none;border:0;min-height:40px;padding:0 15px;border-radius:999px;background:var(--card);color:var(--ink);font:500 14px inherit;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.mchip[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.nav2{display:flex;align-items:center;gap:8px;margin:14px 0}
+.nav2 .ttl{flex:1;text-align:center;font-weight:600}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;text-decoration:none;flex:none}
+.iconbtn[disabled],[aria-disabled=true]{opacity:.35;cursor:default;pointer-events:none}
+@media(max-width:600px){.li .cause{grid-column:2/4;justify-self:start}}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.cmp div{background:color-mix(in srgb,var(--card) 70%,transparent);border-radius:14px;padding:9px 11px}.cmp b{display:block;font-weight:500;font-size:17px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--bg);border-radius:16px;padding:10px 12px}.stat b{display:block;font-size:20px;font-weight:500;white-space:nowrap}
+.delta{font-size:13px;font-weight:500}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:14px;align-items:center;padding:13px 6px;border-top:1px solid var(--line);text-decoration:none}
+.rec:first-of-type{border-top:0}.rec .d{font-weight:500;white-space:nowrap}.rec .m{color:var(--ink2);font-size:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.score{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;background:var(--lilac)}
+@media(max-width:600px){.rec{grid-template-columns:auto minmax(0,1fr) auto}.rec .hide{display:none}}
+.banner{display:flex;align-items:center;gap:12px;border-radius:20px;padding:14px 16px;font-weight:500;margin-bottom:14px}
+.banner .sub{font-weight:400;font-size:14px;color:var(--ink2)}
+.st-ok{background:color-mix(in srgb,var(--good) 16%,var(--card))}.st-warn{background:color-mix(in srgb,var(--warn) 28%,var(--card))}.st-crit{background:var(--crit);color:#fff}.st-crit .sub{color:#fff}.st-off{background:var(--card)}
+.st-crit{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{background:#a92526}}
+@media(prefers-reduced-motion:reduce){.st-crit{animation:none}}
+canvas.ecg{color:var(--c-hr)}
+.field{display:grid;gap:6px;font-size:14px;color:var(--ink2)}
+input,select,textarea{font:16px/1.3 inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px 13px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.note{border-radius:16px;padding:12px 14px;background:var(--butter);font-size:14px;margin-bottom:14px;display:flex;gap:10px}
+.empty{text-align:center;padding:40px 20px}
+.nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--nav);border-radius:999px;padding:6px;display:flex;gap:4px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.nav a{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--navink);text-decoration:none}
+.nav a[aria-current=page]{background:var(--navink);color:#141414}
+.nav .i{width:22px;height:22px}
+.srh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+code{font-size:13px;overflow-wrap:anywhere;background:var(--bg);padding:1px 5px;border-radius:6px}
+.foot{font-size:13px;color:var(--ink3);margin-top:22px;max-width:70ch}
+
+/* ===== BIOSENSOR CONSOLE THEME ===== */
+:root{--bg:light-dark(#e6edea,#091412);--card:light-dark(#fbfdfc,#0f201e);--ink:light-dark(#0c211f,#e3f0ec);--ink2:light-dark(#43605b,#9bb6b0);--ink3:light-dark(#6d8580,#6f8a84);--line:light-dark(#cbd9d5,#21393a);--wash:light-dark(rgba(12,33,31,.07),rgba(227,240,236,.07));
+--c-sp:light-dark(#2f63e0,#6b95ff);--c-hr:light-dark(#d9383f,#ff6b6f);--c-br:light-dark(#00927a,#2fd1b3);--c-sleep:light-dark(#5a4fcf,#a79dff);--c-ahi:light-dark(#b87500,#f0b030);--c-self:light-dark(#b87500,#f0b030);--good:#1a9d4b;--warn:#e0a100;--serious:#e8742a;--crit:#d3262f}
+body{background:var(--bg)}
+.wrap{padding:calc(78px + env(safe-area-inset-top,0px)) max(4vw,14px) 48px}
+h1{background:none;-webkit-text-fill-color:currentColor;font-weight:600;letter-spacing:-.03em}
+.card{border-radius:12px;box-shadow:none;border:1px solid var(--line);border-top:3px solid var(--line)}
+.sky,.sage,.butter,.lilac,.peach{background:var(--card)}
+.sky{border-top-color:var(--c-sp)}.sage{border-top-color:var(--c-br)}.butter{border-top-color:var(--c-ahi)}.lilac{border-top-color:var(--c-sleep)}.peach{border-top-color:var(--c-hr)}
+.icb{border-radius:9px;background:var(--wash)}
+.sky .icb{color:var(--c-sp);background:color-mix(in srgb,var(--c-sp) 14%,transparent)}.peach .icb{color:var(--c-hr);background:color-mix(in srgb,var(--c-hr) 14%,transparent)}.sage .icb{color:var(--c-br);background:color-mix(in srgb,var(--c-br) 14%,transparent)}.butter .icb{color:var(--c-ahi);background:color-mix(in srgb,var(--c-ahi) 14%,transparent)}
+.spark{display:block;width:100%;height:34px;margin-top:10px}.brs .spark{height:76px}
+.gauge{display:flex;gap:3px;height:8px;margin-top:14px}.gauge i{border-radius:3px}.gauge b{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-2px);box-shadow:0 0 0 2px var(--card)}
+.scene{position:relative;overflow:hidden;border-radius:12px;padding:22px 22px 78px;margin-bottom:14px;color:#e8f6f2;background:#0b1f1d;border:1px solid var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}.scene>div{position:relative}.scene h1{margin:4px 0 6px;color:#fff}.scene p{margin:0;opacity:.85}
+.btn{border-radius:8px;background:var(--ink);color:var(--bg)}.btn.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.red{background:var(--crit);color:#fff}
+.seg,.chip,.demo,.mchip,.iconbtn,.tag,.cause{border-radius:8px}.seg button{border-radius:6px}.banner,.note,.stat{border-radius:10px}
+.seg button[aria-pressed=true],.mchip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}.mchip[aria-pressed=true] .i{color:var(--bg)}
+.av{background:var(--c-br);color:#fff;border-radius:10px}.trk i{background:var(--c-br)}
+.st-ok{background:color-mix(in srgb,var(--good) 14%,var(--card))}.st-warn{background:color-mix(in srgb,var(--warn) 22%,var(--card))}
+.note{background:color-mix(in srgb,var(--warn) 16%,var(--card))}
+.nav{position:fixed;top:0;left:0;right:0;bottom:auto;transform:none;width:auto;border-radius:0;box-shadow:none;background:#0b1f1d;padding:max(8px,env(safe-area-inset-top,0px)) max(4vw,10px) 8px;overflow-x:auto;gap:2px;scrollbar-width:none}
+.nav a{width:auto;height:40px;border-radius:8px;padding:0 13px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;white-space:nowrap;color:#a9c7c0}
+.nav a[aria-current=page]{background:#e6edea;color:#0b1f1d}.nav .i{width:18px;height:18px}
+.pipe{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.node{display:grid;gap:4px;justify-items:start;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);position:relative}
+.node.built{border-color:var(--c-br);background:color-mix(in srgb,var(--c-br) 9%,var(--card))}.node .icb{background:var(--card)}
+@media(min-width:900px){.pipe{grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}.node:not(:last-child)::after{content:"";position:absolute;right:-24px;top:50%;width:24px;border-top:2px dashed var(--ink3)}.node:first-child::after{border-top-style:solid;border-color:var(--c-br)}}
+.sen{border-left:4px solid var(--sc)}.chain{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chain span{background:var(--bg);border-radius:8px;padding:5px 10px;font-size:13px}
+.ecgp{--u:10px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(var(--wash) 1px,transparent 1px),linear-gradient(90deg,var(--wash) 1px,transparent 1px);background-size:calc(var(--u)*5) calc(var(--u)*5),calc(var(--u)*5) calc(var(--u)*5),var(--u) var(--u),var(--u) var(--u)}
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:70;display:flex;gap:10px;align-items:center;width:max-content;max-width:min(560px,92vw);padding:12px 14px;border-radius:10px;color:#fff;background:var(--crit);box-shadow:0 8px 24px rgba(0,0,0,.25)}.toast.ok{background:var(--good)}.toast[hidden]{display:none}
+.nav a.alert::after{content:"";width:8px;height:8px;border-radius:50%;background:#ff5d5d;flex:none}
+.hgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:12px 0}
+.hs{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.hs .dot{margin-top:6px}.hs.bad{border-color:var(--crit);background:color-mix(in srgb,var(--crit) 10%,var(--card))}
+.tipstrip{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;background:color-mix(in srgb,var(--c-br) 12%,var(--card))}.tipstrip .i{color:var(--c-br)}
+.tips{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2.5-6 4.5 12 2.5-6H22"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6M3 20h18"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9.2-9.5A5 5 0 0 1 12 6.6a5 5 0 0 1 9.2 3.9C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6.5 6.6 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10.5a3 3 0 1 0-3-3M3 12h15.5a3 3 0 1 1-3 3M3 16h7"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9.5a6 6 0 0 1 12 0c0 5.5 2.5 7 2.5 7h-17S6 15 6 9.5zM10 20a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+<symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 2v16M9 5l3-3 3 3M7 10v3l5 3M17 9v3l-5 3"/><circle cx="12" cy="20" r="2"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20.5h20zM12 10v4.5M12 17.5v.5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.5"/></symbol>
+<symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 17V4M6 9l6-6 6 6M4 21h16"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 5M22 9l-5 5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></symbol>
+</svg>
+
+<main class="wrap" id="main"></main>
+<nav class="nav" aria-label="Main">
+  <a href="#today" data-v="today"><svg class="i"><use href="#i-home"/></svg>Night</a>
+  <a href="#tips" data-v="tips"><svg class="i"><use href="#i-bulb"/></svg>Tips</a>
+  <a href="#live" data-v="live"><svg class="i"><use href="#i-live"/></svg>Live</a>
+  <a href="#ecg" data-v="ecg"><svg class="i"><use href="#i-pulse"/></svg>ECG</a>
+  <a href="#tele" data-v="tele"><svg class="i"><use href="#i-phone"/></svg>Telemedicine</a>
+  <a href="#sensors" data-v="sensors"><svg class="i"><use href="#i-heart"/></svg>Sensors</a>
+  <a href="#trends" data-v="trends"><svg class="i"><use href="#i-chart"/></svg>Trends</a>
+  <a href="#records" data-v="records"><svg class="i"><use href="#i-cal"/></svg>Records</a>
+  <a href="#profile" data-v="profile"><svg class="i"><use href="#i-user"/></svg>Profile</a>
+</nav>
+<div class="tip" id="tip" role="status"></div>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MIN=6e4,HOUR=36e5,DAY=864e5;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const nn=a=>a.filter(v=>v!=null&&!Number.isNaN(v));
+const avg=a=>{const b=nn(a);return b.length?b.reduce((x,y)=>x+y,0)/b.length:null};
+const median=a=>{const b=nn(a).sort((x,y)=>x-y);return b.length?b[b.length>>1]:null};
+const lo=a=>{const b=nn(a);return b.length?b.reduce((x,y)=>x<y?x:y):null};
+const hi=a=>{const b=nn(a);return b.length?b.reduce((x,y)=>x>y?x:y):null};
+const p2=n=>String(n).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+const fmtT=t=>t==null?'--':new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const fmtHr=t=>new Date(t).toLocaleTimeString([], {hour:'numeric'});
+const fmtD=(t,o={weekday:'short',month:'short',day:'numeric'})=>new Date(t).toLocaleDateString([],o);
+const fmtDur=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?`${h}h ${p2(r)}m`:`${r}m`};
+const f1=v=>v==null?'--':(Math.round(v*10)/10).toFixed(1);
+const f0=v=>v==null?'--':String(Math.round(v));
+const icon=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const initials=s=>String(s||'').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const sev=a=>a==null?{k:'Not enough sleep',c:'--ink3'}:a<5?{k:'Normal',c:'--good'}:a<15?{k:'Mild',c:'--warn'}:a<30?{k:'Moderate',c:'--serious'}:{k:'Severe',c:'--crit'};
+const qual=s=>s>=100?{k:'Goal reached',c:'--good'}:s>=85?{k:'Almost there',c:'--good'}:s>=70?{k:'Partly reached',c:'--warn'}:{k:'Well short',c:'--crit'};
+const tag=(o,bg='')=>`<span class="tag" ${bg}><span class="dot" style="background:var(${o.c})"></span>${esc(o.k)}</span>`;
+
+/* ---------- profile + storage ---------- */
+const DEF={name:'',age:'',doctor:'',doctorRole:'',doctorPhone:'',target:8,notes:'',bleName:'ApneaMonitor',svc:'a3c87500-8ed3-4bdf-8a39-a01bebede295',alarm:true,consent:false,sent:[],consults:[],consultSlot:'Tomorrow morning',consultReason:'',reply:''};
+const P={...DEF};
+try{Object.assign(P,JSON.parse(localStorage.getItem('apnea-profile')||'{}'))}catch(e){}
+const saveP=()=>{try{localStorage.setItem('apnea-profile',JSON.stringify(P))}catch(e){}};
+const DB={db:null,
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('apnea-record',1);r.onupgradeneeded=()=>{r.result.createObjectStore('nights',{keyPath:'id'});r.result.createObjectStore('meta')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}catch(e){this.db=null}},
+  tx(st,mode,fn){if(!this.db)return Promise.resolve(null);return new Promise(res=>{try{const t=this.db.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>res(q?q.result:null);t.onerror=()=>res(null)}catch(e){res(null)}})},
+  all(){return this.tx('nights','readonly',s=>s.getAll())},
+  put(n){return this.tx('nights','readwrite',s=>s.put(n))},
+  del(id){return this.tx('nights','readwrite',s=>s.delete(id))},
+  clear(){return this.tx('nights','readwrite',s=>s.clear())},
+  getMeta(k){return this.tx('meta','readonly',s=>s.get(k))},
+  setMeta(k,v){return this.tx('meta','readwrite',s=>v==null?s.delete(k):s.put(v,k))}};
+
+/* ---------- night analysis: sleep/wake, awakenings, causes, score ---------- */
+let AN=new WeakMap();
+function analyze(n){
+  if(AN.has(n))return AN.get(n);
+  const L=n.hr.length,med=median(n.hr)??65,st=new Array(L);
+  for(let i=0;i<L;i++){
+    if(n.hr[i]==null&&n.sp[i]==null&&n.br[i]==null){st[i]='G';continue}
+    const m=n.mv[i]??0;
+    st[i]=(m>=.5||(n.hr[i]!=null&&n.hr[i]>med+15&&m>=.2))?'W':'S';
+  }
+  for(let i=1;i<L-1;i++)if(st[i]==='W'&&st[i-1]==='S'&&st[i+1]==='S')st[i]='S';
+  let on=-1;for(let i=0;i+10<=L&&on<0;i++){let ok=true;for(let j=i;j<i+10;j++)if(st[j]!=='S'){ok=false;break}if(ok)on=i}
+  let last=-1;if(on>=0)for(let i=L-1;i>=on;i--)if(st[i]==='S'){last=i;break}
+  const buzzAt=(a,b)=>{for(let k=Math.max(0,a);k<=Math.min(L-1,b);k++)if(n.bz[k])return true;return false};
+  const why=i=>{const t=n.start+i*MIN;const c=n.alerts.filter(a=>a.t>=t-3*MIN&&a.t<=t+MIN).sort((a,b)=>(b.lvl==='CRIT')-(a.lvl==='CRIT'));return c[0]?c[0].txt:'alarm'};
+  const wakes=[];let tst=0,gaps=0;
+  for(let i=0;i<L;i++)if(st[i]==='G')gaps++;
+  if(on>=0)for(let i=on;i<=last;i++){
+    if(st[i]==='S'){tst++;continue}
+    if(st[i]==='W'){let j=i;while(j<=last&&st[j]==='W')j++;if(j-i>=2){const b=buzzAt(i-2,i);wakes.push({s:i,e:j,c:b?'buzzer':'self',why:b?why(i):''})}i=j-1}
+  }
+  const fw=last>=0?{t:n.start+(last+1)*MIN,c:buzzAt(last-1,last+2)?'buzzer':'self'}:null;
+  if(fw&&fw.c==='buzzer')fw.why=why(last+1);
+  const sp=[],hr=[],br=[];
+  if(on>=0)for(let i=on;i<=last;i++)if(st[i]==='S'){sp.push(n.sp[i]);hr.push(n.hr[i]);br.push(n.br[i])}
+  const t90=sp.filter(v=>v!=null&&v<90).length;
+  const evC=n.events.filter(e=>e.type==='CEN').length,evO=n.events.length-evC;
+  const ahi=tst>=30?n.events.length/(tst/60):null;
+  const tib=L-gaps,eff=tib?tst/tib:0,self=wakes.filter(w=>w.c==='self').length,bz=wakes.length-self;
+  const parts={dur:35*clamp(tst/60/(+P.target||8)),cont:25*clamp((eff-.65)/.3),intr:clamp(15-3*self-5*bz,0,15),brth:18*clamp(1-(ahi??0)/30)+7*clamp(1-t90/30)};
+  const a={st,on,last,wakes,fw,tst,tib,eff,ahi,evC,evO,t90,self,bz,parts,
+    score:tst?Math.round(clamp(tst/60/(+P.target||8))*100):0,
+    sleepStart:on>=0?n.start+on*MIN:null,sleepEnd:last>=0?n.start+(last+1)*MIN:null,
+    spAvg:avg(sp),spMin:lo(sp),spMax:hi(sp),hrAvg:avg(hr),hrMin:lo(hr),hrMax:hi(hr),brAvg:avg(br),brMin:lo(br),brMax:hi(br),brLo:br.filter(v=>v!=null&&v<12).length,brHi:br.filter(v=>v!=null&&v>20).length};
+  AN.set(n,a);return a;
+}
+
+/* ---------- sample patient (seeded, deterministic) ---------- */
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genDemo(){
+  const out=[],today=new Date();today.setHours(0,0,0,0);
+  for(let d=399;d>=0;d--){
+    const R=rng(d*7919+13);
+    if(d>0&&R()<.06)continue;
+    const wake=new Date(today);wake.setDate(today.getDate()-d);
+    const start=wake.getTime()+Math.round(-95+R()*120)*MIN,L=Math.round(380+R()*150);
+    const rate=Math.max(1.5,10+7*Math.sin(d/45)+(R()-.5)*8),hb=57+R()*7,lat=6+Math.round(R()*20);
+    const n={id:dkey(start+L*MIN),start,end:start+L*MIN,step:60,hr:[],sp:[],br:[],mv:[],bz:[],events:[],alerts:[],demo:true};
+    for(let i=0;i<L;i++){
+      n.hr.push(Math.round(hb+3*Math.sin(i/37)+(R()-.5)*3-3*Math.sin(i/L*Math.PI)));
+      n.sp.push(96+(R()<.3?1:0)-(R()<.2?1:0));
+      n.br.push(Math.round(14+Math.sin(i/53)+(R()-.5)*1.5));
+      n.mv.push(i<lat?+(.6+R()*.3).toFixed(2):R()<.025?.3:+(R()*.08).toFixed(2));n.bz.push(0)}
+    for(let i=L-3;i<L;i++){n.mv[i]=.8;n.hr[i]+=6}
+    if(R()<.25){const s=lat+Math.floor(R()*(L-80)),len=10+Math.floor(R()*25);for(let i=s;i<s+len&&i<L;i++)n.sp[i]=null}
+    const awake=(m,len,dh)=>{for(let j=m;j<m+len&&j<L-3;j++){n.mv[j]=.75;n.hr[j]+=dh}};
+    const cnt=Math.round(rate*(L/60)*(.7+R()*.6));
+    for(let k=0;k<cnt;k++){
+      const m=lat+5+Math.floor(R()*(L-lat-15)),cen=R()<.6,dur=Math.round(10+R()*(R()<.035?18:10)),drop=Math.round(3+R()*5),t=n.start+m*MIN+Math.floor(R()*50)*1000;
+      n.events.push({t,type:cen?'CEN':'OBS',dur,drop});
+      if(n.sp[m]!=null)n.sp[m]=Math.max(80,n.sp[m]-Math.round(drop*.8));n.hr[m]+=7+Math.round(R()*6);
+      let crit=null;
+      if(cen&&dur>=20)crit=`No breathing ${dur} s`;else if(drop>=7&&R()<.04)crit=`Low SpO₂ ${86+Math.floor(R()*2)}%`;
+      if(crit){n.alerts.push({t,lvl:'CRIT',txt:crit});n.bz[m]=1;if(R()<.45)awake(m+1,2+Math.floor(R()*5),10)}
+    }
+    n.events.sort((a,b)=>a.t-b.t);
+    for(let i=0,lastW=-1e15;i<n.events.length;i++){const t=n.events[i].t,w=n.events.filter(e=>e.t>t-10*MIN&&e.t<=t).length;if(w>=5&&t-lastW>10*MIN){lastW=t;n.alerts.push({t,lvl:'WARN',txt:'5 events in 10 min'});n.bz[Math.floor((t-n.start)/MIN)]=1}}
+    for(let k=Math.floor(R()*3);k>0;k--)awake(lat+20+Math.floor(R()*(L-lat-60)),2+Math.floor(R()*7),6);
+    n.alerts.sort((a,b)=>a.t-b.t);out.push(n);
+  }
+  return out.reverse();
+}
+
+/* ---------- app state ---------- */
+const S={real:[],nights:[],demo:false,idx:new Map(),pending:null,view:'',recN:2};
+const T={range:'week',metric:'sleep',anchor:new Date(),night:null};
+let ROs=[],MOUNT=[];
+function setData(){
+  S.nights=(S.demo?genDemo():[]).concat(S.real).sort((a,b)=>b.start-a.start);S.idx=new Map();
+  for(const n of S.nights){const k=dkey(n.end);if(!S.idx.has(k))S.idx.set(k,[]);S.idx.get(k).push(n)}
+  T.anchor=S.nights[0]?new Date(S.nights[0].end):new Date();T.night=S.nights[0]?S.nights[0].id:null;
+}
+
+/* ---------- tooltip ---------- */
+const TIP=$('#tip');
+function tipAt(e,html){TIP.innerHTML=html;TIP.classList.add('on');const w=TIP.offsetWidth,h=TIP.offsetHeight;let x=e.clientX+14,y=e.clientY-h-12;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y<8)y=e.clientY+16;TIP.style.left=Math.max(8,x)+'px';TIP.style.top=y+'px'}
+const hideTip=()=>TIP.classList.remove('on');
+const watch=(s,draw)=>{const ro=new ResizeObserver(draw);ro.observe(s);ROs.push(ro)};
+function niceAx(a,b,n=4){if(a===b){a-=1;b+=1}const raw=(b-a)/n,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(m=>m*p).find(x=>x>=raw*.999);const A=Math.floor(a/st+1e-9)*st,B=Math.ceil(b/st-1e-9)*st,t=[];for(let v=A;v<=B+st*1e-6;v+=st)t.push(+v.toFixed(4));return{A,B,t}}
+function hourTicks(t0,t1,X,H,narrow){let h='';const d=new Date(t0);d.setMinutes(0,0,0);const every=narrow||(t1-t0)>10*HOUR?2:1;for(let t=d.getTime()+HOUR;t<t1;t+=HOUR){if(new Date(t).getHours()%every)continue;h+=`<text class="ax" x="${X(t)}" y="${H-6}" text-anchor="middle">${esc(fmtHr(t))}</text>`}return h}
+
+/* overnight line chart: one metric, minute steps, event marks */
+function lineChart(fig,n,o){
+  const s=$('svg',fig);let G=null;
+  const draw=()=>{
+    const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+    const narrow=W<420,pl=34,pr=10,pt=10,pb=24,N=o.v.length,t0=n.start,t1=n.start+N*MIN;
+    const vals=nn(o.v);let a=o.min!=null?Math.min(o.min,lo(vals)??o.min):lo(vals)??0,b=o.max??hi(vals)??1;
+    if(o.min==null){const p=(b-a)*.15||2;a-=p;b+=p}
+    const ax=niceAx(a,b,narrow?3:4);if(o.max!=null)ax.B=Math.min(ax.B,o.max);
+    const X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),Y=v=>pt+(1-(v-ax.A)/(ax.B-ax.A))*(H-pt-pb),XI=i=>X(t0+(i+.5)*MIN);
+    let h='';
+    if(o.zone!=null&&ax.A<o.zone)h+=`<rect x="${pl}" y="${Y(o.zone)}" width="${W-pl-pr}" height="${Y(ax.A)-Y(o.zone)}" fill="var(--crit)" opacity=".07"/><text class="ax" x="${pl+6}" y="${Y(o.zone)+13}">${esc(o.zoneLbl)}</text>`;
+    for(const v of ax.t)if(v<=ax.B)h+=`<line class="gr" x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+    h+=hourTicks(t0,t1,X,H,narrow);
+    for(const m of o.marks)h+=m.c==='--crit'?`<line x1="${XI(m.i)}" x2="${XI(m.i)}" y1="${pt}" y2="${H-pb}" stroke="var(--crit)" stroke-width="1" opacity=".55"/>`:`<line x1="${XI(m.i)}" x2="${XI(m.i)}" y1="${H-pb-7}" y2="${H-pb}" stroke="var(--ink2)" stroke-width="1.5"/>`;
+    let d='',ar='',pen=false,lx=0;const yb=H-pb,cl=()=>{if(pen)ar+=`L${lx} ${yb}Z`};o.v.forEach((v,i)=>{if(v==null){cl();pen=false;return}const x=XI(i).toFixed(1),y=Y(v).toFixed(1);d+=`${pen?'L':'M'}${x} ${y}`;ar+=pen?`L${x} ${y}`:`M${x} ${yb}L${x} ${y}`;lx=x;pen=true});cl();
+    h+=`<defs><linearGradient id="ga${o.c.slice(2)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(${o.c})" stop-opacity=".38"/><stop offset="1" stop-color="var(${o.c})" stop-opacity="0"/></linearGradient></defs><path d="${ar}" fill="url(#ga${o.c.slice(2)})"/><path d="${d}" fill="none" stroke="var(${o.c})" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><g class="hv"></g>`;
+    s.innerHTML=h;G={XI,Y,pl,pr,W,H,pt,pb,N};
+  };
+  s.onpointermove=e=>{if(!G)return;const r=s.getBoundingClientRect(),i=Math.round(((e.clientX-r.left)-G.pl)/(G.W-G.pl-G.pr)*G.N-.5);if(i<0||i>=G.N){hideTip();return}
+    const v=o.v[i],x=G.XI(i),ev=o.marks.filter(m=>m.i===i);
+    $('.hv',s).innerHTML=`<line x1="${x}" x2="${x}" y1="${G.pt}" y2="${G.H-G.pb}" stroke="var(--ink2)" stroke-width="1"/>`+(v!=null?`<circle cx="${x}" cy="${G.Y(v)}" r="5" fill="var(${o.c})" stroke="var(--card)" stroke-width="2"/>`:'');
+    tipAt(e,`<b>${esc(fmtT(n.start+i*MIN))}</b><br>${v==null?'No reading':esc(o.fmt(v))}${ev.map(m=>'<br>'+esc(m.txt)).join('')}`)};
+  s.onpointerleave=()=>{hideTip();const g=$('.hv',s);if(g)g.innerHTML=''};
+  watch(s,draw);
+}
+
+/* sleep timeline (asleep / awake lanes) */
+function hypno(fig,n,a){
+  const s=$('svg',fig);let G=null;const L=a.st.length;
+  const wakeOf=i=>a.wakes.find(w=>i>=w.s&&i<w.e);
+  const cat=i=>{const x=a.st[i];if(x==='G')return'gap';if(x==='S')return'sleep';if(a.on<0||i<a.on||i>a.last)return'bed';const w=wakeOf(i);return w&&w.c==='buzzer'?'buzz':'self'};
+  const COL={sleep:'--c-sleep',self:'--c-self',buzz:'--crit',bed:'--ink3'};
+  const draw=()=>{
+    const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+    const narrow=W<420,pl=narrow?52:62,pr=8,t0=n.start,t1=n.start+L*MIN,X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
+    const yA=16,yS=56,lh=30,yE=yS+lh+16;let h='';
+    h+=`<text class="axl" x="0" y="${yA+lh/2+4}">Awake</text><text class="axl" x="0" y="${yS+lh/2+4}">Asleep</text><text class="ax" x="0" y="${yE+4}">Events</text>`;
+    h+=`<line class="gr" x1="${pl}" x2="${W-pr}" y1="${yE}" y2="${yE}"/>`;
+    for(let i=0;i<L;){const c=cat(i);let j=i;while(j<L&&cat(j)===c)j++;
+      const x0=X(t0+i*MIN),x1=X(t0+j*MIN),w=Math.max(2,x1-x0-1);
+      if(c==='gap')h+=`<rect x="${x0}" y="${yS-6}" width="${w}" height="4" rx="2" fill="var(--line)"/>`;
+      else h+=`<rect x="${x0}" y="${c==='sleep'?yS:yA}" width="${w}" height="${lh}" rx="4" fill="var(${COL[c]})" ${c==='bed'?'opacity=".45"':''}/>`;
+      i=j}
+    for(const w of a.wakes)if(w.c==='buzzer'){const x=X(t0+(w.s+w.e)/2*MIN);h+=`<use href="#i-bell" x="${x-7}" y="0" width="14" height="14" stroke="var(--crit)" fill="none" stroke-width="2.2"/>`}
+    for(const e of n.events)h+=`<circle cx="${X(e.t)}" cy="${yE}" r="3.5" fill="var(--ink2)" stroke="var(--card)" stroke-width="1.5"/>`;
+    for(const al of n.alerts)if(al.lvl==='CRIT'){const x=X(al.t);h+=`<path d="M${x} ${yE-6} l5 9 h-10z" fill="var(--crit)" stroke="var(--card)" stroke-width="1.5"/>`}
+    h+=hourTicks(t0,t1,X,H,narrow);
+    s.innerHTML=h;G={X,pl,pr,W,t0,t1};
+  };
+  s.onpointermove=e=>{if(!G)return;const r=s.getBoundingClientRect(),i=Math.floor(((e.clientX-r.left)-G.pl)/(G.W-G.pl-G.pr)*L);if(i<0||i>=L){hideTip();return}
+    const c=cat(i),w=wakeOf(i),txt={sleep:'Asleep',self:'Awake, woke on own',buzz:`Awake, woken by buzzer${w&&w.why?' ('+w.why+')':''}`,bed:i<a.on?'In bed, not asleep yet':'Up for the day',gap:'No signal from device'}[c];
+    const t=n.start+i*MIN,ev=n.events.filter(x=>x.t>=t-MIN&&x.t<t+2*MIN);
+    tipAt(e,`<b>${esc(fmtT(t))}</b><br>${esc(txt)}${ev.map(x=>`<br>${x.type==='CEN'?'Central':'Obstructive'} event, ${x.dur} s`).join('')}`)};
+  s.onpointerleave=hideTip;
+  watch(s,draw);
+}
+
+/* bars (from zero) or range dots (min–max whisker, average dot) per day / month */
+function slotChart(fig,o){
+  const s=$('svg',fig);let G=null;
+  const draw=()=>{
+    const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+    const N=o.v.length,pl=38,pr=o.lines?52:12,pt=16,pb=26,iw=W-pl-pr,band=iw/N,bw=Math.min(24,band*.62);
+    const v=nn(o.v);let ax;
+    if(o.kind==='bar')ax=niceAx(0,Math.max(o.max??0,(hi(v)??1)*1.08,o.ref?o.ref.v*1.08:0),H<230?3:4);
+    else{const all=nn([...o.lo,...o.hi]);const a=lo(all)??0,b=hi(all)??1,p=(b-a)*.12||2;ax=niceAx(a-p,b+p,H<230?3:4)}
+    if(o.max!=null)ax.B=Math.min(ax.B,o.max);
+    const Y=x=>pt+(1-(x-ax.A)/(ax.B-ax.A))*(H-pt-pb),base=Y(ax.A),cx=i=>pl+band*(i+.5);
+    let h='';
+    for(const t of ax.t)if(t<=ax.B)h+=`<line class="gr" x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${pl-6}" y="${Y(t)+4}" text-anchor="end">${esc(o.ax?o.ax(t):t)}</text>`;
+    for(const l of o.lines||[])if(l.v<ax.B)h+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="var(${l.c})" stroke-width="1"/><text class="ax" x="${W-pr+6}" y="${Y(l.v)+4}">${esc(l.t)}</text>`;
+    h+=`<defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(${o.c})"/><stop offset="1" stop-color="var(${o.c})" stop-opacity=".45"/></linearGradient></defs>`;const k=Math.max(1,Math.ceil(24/band));
+    for(let i=0;i<N;i++){
+      h+=`<rect data-i="${i}" x="${pl+band*i}" y="${pt}" width="${band}" height="${H-pt-pb}" fill="var(--ink)" opacity="0" class="hit"/>`;
+      if(i%k===0||(N>20&&i===N-1&&(N-1)%k>k/2))h+=`<text class="ax" x="${cx(i)}" y="${H-6}" text-anchor="middle">${esc(o.lab[i])}</text>`;
+      const val=o.v[i];if(val==null){h+=`<line x1="${cx(i)-bw/2}" x2="${cx(i)+bw/2}" y1="${base-1}" y2="${base-1}" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>`;continue}
+      if(o.kind==='bar'){const y=Y(Math.min(val,ax.B)),x=cx(i)-bw/2,r=Math.min(4,base-y,bw/2);h+=`<path pointer-events="none" d="M${x} ${base}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+bw-r}Q${x+bw} ${y} ${x+bw} ${y+r}V${base}Z" fill="url(#gb)"/>`}
+      else{if(o.lo[i]!=null&&o.hi[i]!=null)h+=`<line pointer-events="none" x1="${cx(i)}" x2="${cx(i)}" y1="${Y(o.lo[i])}" y2="${Y(o.hi[i])}" stroke="var(${o.c})" stroke-width="2" stroke-linecap="round" opacity=".55"/>`;h+=`<circle pointer-events="none" cx="${cx(i)}" cy="${Y(val)}" r="${band<9?3.5:4.5}" fill="var(${o.c})" stroke="var(--card)" stroke-width="2"/>`}
+    }
+    if(o.ref&&o.ref.v<=ax.B)h+=`<line pointer-events="none" x1="${pl}" x2="${W-pr}" y1="${Y(o.ref.v)}" y2="${Y(o.ref.v)}" stroke="var(--ink2)" stroke-width="1"/><text class="ax" x="${W-pr}" y="${Y(o.ref.v)-5}" text-anchor="end">${esc(o.ref.l)}</text>`;
+    s.innerHTML=h;G=1;
+  };
+  s.onpointermove=e=>{const t=e.target.closest('[data-i]');$$('.hit',s).forEach(r=>r.setAttribute('opacity',r===t?'.05':'0'));if(!t){hideTip();return}tipAt(e,o.tip(+t.dataset.i))};
+  s.onpointerleave=()=>{hideTip();$$('.hit',s).forEach(r=>r.setAttribute('opacity','0'))};
+  s.onclick=e=>{const t=e.target.closest('[data-i]');if(t&&o.click)o.click(+t.dataset.i)};
+  watch(s,draw);
+}
+function ring(score,c){const r=50,C=2*Math.PI*r,f=clamp(score/100);return `<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${score}% of the sleep target reached"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--wash)" stroke-width="10"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(${c})"/><stop offset="1" stop-color="var(--c-sp)"/></linearGradient></defs><circle cx="60" cy="60" r="${r}" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="26" font-weight="500" fill="var(--ink)" font-family="inherit">${score}%</text></svg>`}
+
+/* ---------- decorative graphics ---------- */
+function spark(v,c){const b=nn(v);if(b.length<2)return'';const N=v.length,mn=lo(b),r=(hi(b)-mn)||1,st=Math.max(1,Math.floor(N/60));let d='';for(let i=0;i<N;i+=st){d+=`${d?'L':'M'}${(i/(N-1)*100).toFixed(1)} ${(26-((v[i]??mn)-mn)/r*22).toFixed(1)}`}return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L100 30L0 30Z" fill="var(${c})" opacity=".2"/><path d="${d}" fill="none" stroke="var(${c})" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+const gauge=a=>`<div class="gauge" aria-hidden="true"><i style="background:var(--good);flex:5"></i><i style="background:var(--warn);flex:10"></i><i style="background:var(--serious);flex:15"></i><i style="background:var(--crit);flex:10"></i>${a==null?'':`<b style="left:${clamp(a/40)*100}%"></b>`}</div>`;
+const heroArt=(n,a)=>`<section class="scene"><svg viewBox="0 0 600 200" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path d="M512 22a40 40 0 1 0 32 66a32 32 0 0 1-32-66z" fill="#ffe8a3"/><g fill="#fff"><circle cx="420" cy="34" r="2.5"/><circle cx="360" cy="70" r="1.8" opacity=".7"/><circle cx="460" cy="96" r="1.8" opacity=".6"/><circle cx="300" cy="28" r="2" opacity=".8"/><circle cx="565" cy="118" r="2.2"/><circle cx="250" cy="82" r="1.6" opacity=".6"/></g><path d="M0 150C90 120 170 180 270 150S450 120 600 155V200H0z" fill="#fff" opacity=".1"/><path d="M0 172C110 148 200 196 310 170S480 150 600 176V200H0z" fill="#fff" opacity=".12"/><path d="M0 138h150l10-22 13 48 12-26h415" fill="none" stroke="#7ff0d0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg><div><h1>Last night</h1><p>${esc(fmtD(n.end,{weekday:'long',month:'long',day:'numeric'}))}${a.tst?' · '+fmtDur(a.tst)+' asleep':''}</p></div></section>`;
+
+/* ---------- views ---------- */
+function header(){const h=new Date().getHours(),g=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening',nm=P.name||'Patient';
+  return `<header class="top"><div class="av">${nm?esc(initials(nm)):icon('user')}</div><div><div class="lbl">${g}</div><div class="nm">${esc(nm||'Welcome')}</div></div><a class="chip" href="#live" id="chip">${chipHtml()}</a></header>${tipStrip()}`}
+function chipHtml(){const c={off:['--ink3','Device offline'],calib:['--warn','Calibrating'],ok:['--good',REC.n?'Recording':'Live'],warn:['--warn','Warning'],crit:['--crit','Alarm'],lost:['--serious','Reconnecting'],wait:['--ink3','Waiting for sensors']}[LV.state];return `<span class="dot" style="background:var(${c[0]})"></span>${c[1]}`}
+const demoBar=()=>'';
+function emptyState(){return `<div class="card empty"><div class="icb" style="margin:0 auto 12px;background:var(--lilac)">${icon('moon')}</div><h2>No nights recorded yet</h2><p class="lbl" style="max-width:44ch;margin:0 auto 16px">Wear the monitor, connect it on the Live tab and press Start night. In the morning press End night and the record appears here.</p><div class="row" style="justify-content:center"><a class="btn" href="#live">${icon('pulse')}Go to Live</a></div></div>`}
+
+function nightView(n,latest){
+  const a=analyze(n),q=qual(a.score),sv=sev(a.ahi),i=S.nights.indexOf(n);
+  const wk=a.wakes.length,bzw=a.bz;
+  const sum=a.tst?`${fmtDur(a.tst)} asleep${wk?`, woke ${wk} time${wk>1?'s':''} during the night${bzw?` (${bzw} by the buzzer)`:''}`:', one continuous stretch with no awakenings'}. ${a.ahi==null?'':`Breathing events: ${f1(a.ahi)} per hour, ${sv.k.toLowerCase()}.`}`:'Not enough sleep detected to score this night.';
+  let h=latest?header()+demoBar()+heroArt(n,a):`<div class="nav2" style="margin-top:0"><a class="iconbtn" href="#records" aria-label="Back to records">${icon('back')}</a><div class="ttl">${esc(fmtD(n.end,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))}</div><span style="width:44px"></span></div>`;
+  h+=`<div class="g2"><section class="card lilac"><div class="hero">${ring(a.score,q.c)}<div><div class="lbl">Sleep target reached</div><div style="font-size:26px;font-weight:500;line-height:1.15;margin:2px 0 6px">${esc(q.k)}</div><div class="lbl">${esc(fmtD(n.start,{weekday:'short'}))} ${esc(fmtT(a.sleepStart))} → ${esc(fmtT(a.sleepEnd))}</div></div></div>
+   <p style="margin:14px 0 10px">${esc(sum)}</p>
+   <div class="meter"><span>Asleep</span><span class="trk"><i style="width:${a.score}%"></i></span><b>${a.score}%</b></div>
+   ${cmp7(n,i)}<div class="sm" style="margin-top:10px">Asleep ${fmtDur(a.tst)} of your ${+P.target||8} h target · ${fmtDur(a.tib)} in bed · efficiency ${Math.round(a.eff*100)}% · fell asleep after ${a.on>=0?fmtDur(a.on):'--'}</div></section>
+  <section class="card"><div class="hd"><h2 style="margin:0">Sleep timeline</h2><span class="sm">${esc(fmtT(n.start))} – ${esc(fmtT(n.end))}</span></div>
+   <div class="fig hy" id="f-hy"><svg role="img" aria-label="Sleep and wake timeline"></svg></div>
+   <div class="lg"><span><i class="sw" style="background:var(--c-sleep)"></i>Asleep</span><span><i class="sw" style="background:var(--c-self)"></i>Woke on own</span><span><i class="sw" style="background:var(--crit)"></i>Woken by buzzer</span><span><i class="sw" style="background:var(--ink3);opacity:.45"></i>In bed awake</span><span><i class="dot" style="background:var(--ink2)"></i>Apnea event</span></div>
+   <div class="list">${a.wakes.map(w=>`<div class="li"><span class="tm">${esc(fmtT(n.start+w.s*MIN))}</span><span class="lbl">Awake ${fmtDur(w.e-w.s)}</span>${w.c==='buzzer'?`<span class="cause bz">${icon('bell')}Buzzer${w.why?' · '+esc(w.why):''}</span>`:`<span class="cause sf">${icon('sun')}On own</span>`}</div>`).join('')}
+   ${!wk&&a.tst?`<div class="li"><span class="tm">${icon('moon')}</span><span class="lbl">No awakenings during the night, continuous sleep</span><span></span></div>`:''}
+   ${a.fw?`<div class="li"><span class="tm">${esc(fmtT(a.fw.t))}</span><span class="lbl">Woke up for the day</span>${a.fw.c==='buzzer'?`<span class="cause bz">${icon('bell')}Buzzer</span>`:`<span class="cause sf">${icon('sun')}On own</span>`}</div>`:''}</div></section></div>`;
+  h+=`<div class="tiles">
+   <section class="card sky"><div class="hd"><span class="t">SpO₂</span><span class="icb">${icon('drop')}</span></div><div class="big">${f0(a.spAvg)}<span class="unit">%</span></div><div class="sm">Lowest ${a.spMin??'--'}% · ${a.t90} min under 90%</div>${spark(n.sp,'--c-sp')}</section>
+   <section class="card peach"><div class="hd"><span class="t">Heart rate</span><span class="icb">${icon('heart')}</span></div><div class="big">${f0(a.hrAvg)}<span class="unit">bpm</span></div><div class="sm">Range ${a.hrMin??'--'}–${a.hrMax??'--'} bpm (ECG)</div>${spark(n.hr,'--c-hr')}</section>
+   <section class="card sage"><div class="hd"><span class="t">Breathing</span><span class="icb">${icon('wind')}</span></div><div class="big">${f0(a.brAvg)}<span class="unit">/min</span></div><div class="sm">Range ${a.brMin??'--'}–${a.brMax??'--'}/min · ${a.brLo+a.brHi} min outside 12–20</div>${spark(n.br,'--c-br')}</section>
+   <section class="card butter"><div class="hd"><span class="t">AHI estimate</span>${tag(sv)}</div><div class="big">${f1(a.ahi)}<span class="unit">/h</span></div><div class="sm">${a.evC} central · ${a.evO} suspected obstructive</div>${gauge(a.ahi)}</section></div>`;
+  h+=`<div class="g3">${[['sp','SpO₂','%'],['hr','Heart rate','bpm'],['br','Breathing rate','/min']].map(([k,t,u])=>`<section class="card"><div class="hd"><h2 style="margin:0">${t}</h2><span class="sm">${u}, per minute</span></div><div class="fig" id="f-${k}"><svg role="img" aria-label="${t} overnight"></svg></div></section>`).join('')}</div>`;
+  const al=n.alerts;
+  h+=`<div class="g2"><section class="card"><h2>Alarms that night</h2>${al.length?`<div class="list">${al.map(x=>`<div class="li"><span class="tm">${esc(fmtT(x.t))}</span><span>${esc(x.txt)}</span><span class="tag"><span class="dot" style="background:var(${x.lvl==='CRIT'?'--crit':'--warn'})"></span>${x.lvl==='CRIT'?'Critical':'Warning'}</span></div>`).join('')}</div>`:'<p class="lbl" style="margin:0">No warnings or critical alarms. The buzzer stayed quiet.</p>'}</section>
+   <section class="card">${docCard()}<div class="row" style="margin-top:14px"><button class="btn ghost" data-act="copy-night" data-id="${esc(n.id)}">${icon('copy')}Copy summary for doctor</button>${!latest&&!n.demo?`<button class="btn ghost" data-act="del-night" data-id="${esc(n.id)}">${icon('trash')}Delete night</button>`:''}</div>
+   ${!latest?`<div class="row" style="margin-top:10px"><a class="btn ghost s" ${i<S.nights.length-1?`href="#night-${esc(S.nights[i+1].id)}"`:'aria-disabled="true"'}>${icon('back')}Previous night</a><a class="btn ghost s" ${i>0?`href="#night-${esc(S.nights[i-1].id)}"`:'aria-disabled="true"'}>Next night${icon('fwd')}</a></div>`:''}</section></div>
+   <p class="foot">Estimated by a student prototype (ESP32 + AD8232, MAX30102, MPU6050). Sleep and wake are inferred from movement and heart rate, AHI from the device's own detections. Not a diagnosis.</p>`;
+  const marks=[...n.events.map(e=>({i:Math.floor((e.t-n.start)/MIN),c:'--ink2',txt:`${e.type==='CEN'?'Central':'Suspected obstructive'} event · ${e.dur} s · −${e.drop}%`})),...n.alerts.filter(x=>x.lvl==='CRIT').map(x=>({i:Math.floor((x.t-n.start)/MIN),c:'--crit',txt:'Alarm: '+x.txt}))];
+  MOUNT.push(()=>{hypno($('#f-hy'),n,a);
+    lineChart($('#f-sp'),n,{v:n.sp,c:'--c-sp',min:85,max:100,zone:90,zoneLbl:'Under 90%',marks,fmt:v=>`SpO₂ ${v}%`});
+    lineChart($('#f-hr'),n,{v:n.hr,c:'--c-hr',marks,fmt:v=>`${v} bpm`});
+    lineChart($('#f-br'),n,{v:n.br,c:'--c-br',marks,fmt:v=>`${v} breaths/min`})});
+  return h;
+}
+function cmp7(n,i){const ws=S.nights.slice(i+1,i+8).map(analyze).filter(x=>x.tst);if(ws.length<3)return'';
+  return `<div class="sm" style="margin-top:16px">Compared with the ${ws.length} nights before</div><div class="cmp"><div><span class="sm">Avg target reached</span><b>${Math.round(avg(ws.map(x=>x.score)))}%</b></div><div><span class="sm">Avg sleep</span><b>${fmtDur(avg(ws.map(x=>x.tst)))}</b></div><div><span class="sm">Avg AHI</span><b>${f1(avg(ws.map(x=>x.ahi)))}</b></div></div>`}
+const docCard=()=>P.doctor?`<div class="hd"><div class="t"><span class="av" style="width:44px;height:44px;background:var(--butter)">${esc(initials(P.doctor))}</span><div><div style="font-weight:600">${esc(P.doctor)}</div><div class="sm">${esc(P.doctorRole||'Doctor')}${P.doctorPhone?' · '+esc(P.doctorPhone):''}</div></div></div>${P.doctorPhone?`<a class="iconbtn" href="tel:${esc(P.doctorPhone.replace(/[^\d+]/g,''))}" aria-label="Call">${icon('phone')}</a>`:''}</div>`:`<h2>Share with your doctor</h2><p class="lbl" style="margin:0">Add your doctor's name and number in <a href="#profile">Profile</a>. The summary below copies the key numbers as plain text.</p>`;
+
+function summaryText(n){const a=analyze(n),sv=sev(a.ahi);return [`Night of ${fmtD(n.end,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}${P.name?' · '+P.name:''}`,`Sleep target reached: ${a.score}% of ${+P.target||8} h (${qual(a.score).k})`,`Asleep ${fmtDur(a.tst)} (${fmtT(a.sleepStart)}–${fmtT(a.sleepEnd)}), efficiency ${Math.round(a.eff*100)}%`,`Awakenings: ${a.wakes.length} (${a.bz} by the buzzer, ${a.self} on own)`,`AHI estimate ${f1(a.ahi)}/h (${sv.k}): ${a.evC} central, ${a.evO} suspected obstructive`,`SpO2 average ${f0(a.spAvg)}%, lowest ${a.spMin??'--'}%, ${a.t90} min under 90%`,`Heart rate average ${f0(a.hrAvg)} bpm (${a.hrMin??'--'}–${a.hrMax??'--'}); breath rate ${f0(a.brAvg)}/min (${a.brMin??'--'}–${a.brMax??'--'}), ${a.brLo+a.brHi} min outside 12–20`,`Alarms: ${n.alerts.map(x=>fmtT(x.t)+' '+x.txt).join('; ')||'none'}`,'Recorded with a student prototype wearable; estimates only.'].join('\n')}
+
+function todayView(){if(!S.nights.length)return header()+`<h1>Last night</h1>`+emptyState();return nightView(S.nights[0],true)}
+
+/* trends */
+const MET={
+  sleep:{n:'Sleep',lc:'sleep',kind:'bar',c:'--c-sleep',ic:'moon',g:a=>a.tst?a.tst/60:null,f:v=>fmtDur(v*60),ax:v=>v+'h',ref:()=>({v:+P.target||8,l:`Goal ${+P.target||8}h`}),up:1},
+  score:{n:'Target',lc:'share of sleep target reached',kind:'bar',c:'--c-sleep',ic:'moon',g:a=>a.tst?a.score:null,f:v=>Math.round(v)+'%',max:100,up:1},
+  ahi:{n:'AHI',kind:'bar',c:'--c-ahi',ic:'wind',g:a=>a.ahi,f:v=>f1(v)+' events/h',lines:[{v:5,t:'Mild',c:'--warn'},{v:15,t:'Moderate',c:'--serious'},{v:30,t:'Severe',c:'--crit'}],up:-1},
+  spo2:{n:'SpO₂',kind:'range',c:'--c-sp',ic:'drop',g:a=>a.spAvg,l:a=>a.spMin,h:a=>a.spMax,f:v=>f0(v)+'%',up:1},
+  hr:{n:'Heart rate',lc:'heart rate',kind:'range',c:'--c-hr',ic:'heart',g:a=>a.hrAvg,l:a=>a.hrMin,h:a=>a.hrMax,f:v=>f0(v)+' bpm',up:0},
+  br:{n:'Breathing',lc:'breathing rate',kind:'range',c:'--c-br',ic:'wind',g:a=>a.brAvg,l:a=>a.brMin,h:a=>a.brMax,f:v=>f0(v)+'/min',up:0}};
+function slots(range,A){
+  const out=[];let title='';
+  if(range==='week'){const s=new Date(A);s.setHours(0,0,0,0);s.setDate(s.getDate()-(s.getDay()+6)%7);
+    for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);out.push({lab:d.toLocaleDateString([], {weekday:'short'}),full:fmtD(d,{weekday:'long',month:'short',day:'numeric'}),ns:S.idx.get(dkey(d))||[],d})}
+    const e=new Date(s);e.setDate(s.getDate()+6);title=`${fmtD(s,{month:'short',day:'numeric'})} – ${fmtD(e,{month:'short',day:'numeric',year:'numeric'})}`}
+  else if(range==='month'){const y=A.getFullYear(),m=A.getMonth(),N=new Date(y,m+1,0).getDate();
+    for(let i=1;i<=N;i++){const d=new Date(y,m,i);out.push({lab:String(i),full:fmtD(d,{weekday:'short',month:'short',day:'numeric'}),ns:S.idx.get(dkey(d))||[],d})}
+    title=fmtD(A,{month:'long',year:'numeric'})}
+  else{const y=A.getFullYear();for(let i=0;i<12;i++){const d=new Date(y,i,1);out.push({lab:d.toLocaleDateString([], {month:'narrow'}),full:fmtD(d,{month:'long',year:'numeric'}),ns:S.nights.filter(n=>{const e=new Date(n.end);return e.getFullYear()===y&&e.getMonth()===i}),d})}title=String(y)}
+  return{out,title};
+}
+function shift(A,range,k){const d=new Date(A);if(range==='week')d.setDate(d.getDate()+7*k);else if(range==='month'){d.setDate(1);d.setMonth(d.getMonth()+k)}else d.setFullYear(d.getFullYear()+k);return d}
+function trendsView(){
+  const m=MET[T.metric];
+  let h=`<h1>Trends</h1><div class="row" style="justify-content:space-between"><div class="seg" role="group" aria-label="Period">${['day','week','month','year'].map(r=>`<button data-act="range" data-v="${r}" aria-pressed="${T.range===r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div></div>
+   <div class="scroll" style="margin-top:12px" role="group" aria-label="Measure">${Object.entries(MET).map(([k,x])=>`<button class="mchip" data-act="metric" data-v="${k}" aria-pressed="${T.metric===k}">${icon(x.ic)}${x.n}</button>`).join('')}</div>`;
+  if(!S.nights.length)return h+`<div style="margin-top:14px">${emptyState()}</div>`;
+  if(T.range==='day'){
+    const i=Math.max(0,S.nights.findIndex(n=>n.id===T.night)),n=S.nights[i],a=analyze(n);
+    h+=`<div class="nav2"><button class="iconbtn" data-act="prev" aria-label="Previous night" ${i>=S.nights.length-1?'disabled':''}>${icon('back')}</button><div class="ttl">Night of ${esc(fmtD(n.end,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</div><button class="iconbtn" data-act="next" aria-label="Next night" ${i<=0?'disabled':''}>${icon('fwd')}</button></div><section class="card">`;
+    if(T.metric==='sleep'||T.metric==='score'){h+=`<div class="hd"><h2 style="margin:0">${fmtDur(a.tst)} asleep · ${a.score}% of target</h2><span class="sm">${a.wakes.length} awakenings, ${a.bz} by buzzer</span></div><div class="fig hy" id="tf"><svg role="img" aria-label="Sleep timeline"></svg></div><div class="stats"><div class="stat"><span class="sm">Fell asleep</span><b>${esc(fmtT(a.sleepStart))}</b><span class="sm">after ${a.on>=0?fmtDur(a.on):'--'} in bed</span></div><div class="stat"><span class="sm">Woke up</span><b>${esc(fmtT(a.sleepEnd))}</b><span class="sm">${a.fw?(a.fw.c==='buzzer'?'by the buzzer':'on own'):''}</span></div><div class="stat"><span class="sm">Efficiency</span><b>${Math.round(a.eff*100)}%</b><span class="sm">of time in bed asleep</span></div><div class="stat"><span class="sm">AHI estimate</span><b>${f1(a.ahi)}</b><span class="sm">${esc(sev(a.ahi).k)}</span></div></div>`;MOUNT.push(()=>hypno($('#tf'),n,a))}
+    else{const k={spo2:'sp',hr:'hr',br:'br',ahi:'sp'}[T.metric],c={sp:'--c-sp',hr:'--c-hr',br:'--c-br'}[k];
+      const marks=n.events.map(e=>({i:Math.floor((e.t-n.start)/MIN),c:'--ink2',txt:`${e.type==='CEN'?'Central':'Obstructive'} event · ${e.dur} s`}));
+      h+=`<div class="hd"><h2 style="margin:0">${T.metric==='ahi'?`${n.events.length} events · AHI ${f1(a.ahi)}/h`:`${m.n}: average ${m.f(m.g(a))}`}</h2><span class="sm">${T.metric==='ahi'?'Lines mark each event on the SpO₂ trace':`Range ${m.f(m.l(a))} – ${m.f(m.h(a))}`}</span></div><div class="fig tall" id="tf"><svg role="img" aria-label="Overnight chart"></svg></div>`;
+      MOUNT.push(()=>lineChart($('#tf'),n,{v:n[k],c,marks,min:k==='sp'?85:null,max:k==='sp'?100:null,zone:k==='sp'?90:null,zoneLbl:'Under 90%',fmt:v=>k==='sp'?`SpO₂ ${v}%`:k==='hr'?`${v} bpm`:`${v}/min`}))}
+    return h+`<div class="row" style="margin-top:12px"><a class="btn ghost s" href="#night-${esc(n.id)}">Open full night record${icon('fwd')}</a></div></section>`;
+  }
+  const {out,title}=slots(T.range,T.anchor),per=out.map(s=>{const as=s.ns.map(analyze);return{v:avg(as.map(m.g)),l:m.l?lo(as.map(m.l)):null,h:m.h?hi(as.map(m.h)):null,n:as.length,bz:as.reduce((x,a)=>x+a.bz,0)}});
+  const prev=slots(T.range,shift(T.anchor,T.range,-1)).out.flatMap(s=>s.ns).map(analyze).map(m.g),pv=avg(prev);
+  const vals=per.map(p=>p.v),av=avg(vals),nights=out.reduce((x,s)=>x+s.ns.length,0),bzN=per.reduce((x,p)=>x+p.bz,0);
+  const iMax=vals.indexOf(hi(vals)),iMin=vals.indexOf(lo(vals));
+  let delta='';if(av!=null&&pv!=null){const d=av-pv,good=m.up===0?null:(d*m.up>0);const small=Math.abs(d)<(T.metric==='sleep'?.05:.5);delta=`<span class="delta" style="color:${small||good==null?'var(--ink2)':good?'var(--good)':'var(--crit)'}">${small?'About the same as':`${d>0?'↑':'↓'} ${T.metric==='sleep'?fmtDur(Math.abs(d)*60):f1(Math.abs(d))} vs`} previous ${T.range}</span>`}
+  h+=`<div class="nav2"><button class="iconbtn" data-act="prev" aria-label="Previous ${T.range}">${icon('back')}</button><div class="ttl">${esc(title)}</div><button class="iconbtn" data-act="next" aria-label="Next ${T.range}" ${slots(T.range,shift(T.anchor,T.range,1)).out[0].d>new Date()?'disabled':''}>${icon('fwd')}</button></div>
+   <section class="card"><div class="hd" style="align-items:flex-end;flex-wrap:wrap"><div><div class="lbl">${T.range==='year'?'Monthly average':'Average'} ${esc(m.lc||m.n)}</div><div class="big" style="margin-bottom:2px">${av==null?'--':esc(m.f(av))}</div>${delta}</div><span class="sm">${m.kind==='range'?'Dot = average, line = lowest to highest':T.range==='year'?'Bars = monthly averages':'Tap a bar to open that night'}</span></div>
+   <div class="fig tall" id="tf" style="margin-top:8px"><svg role="img" aria-label="${esc(m.n)} by ${T.range==='year'?'month':'night'}"></svg></div>
+   <div class="stats"><div class="stat"><span class="sm">Highest</span><b>${iMax<0?'--':esc(m.f(vals[iMax]))}</b><span class="sm">${iMax<0?'':esc(out[iMax].full)}</span></div><div class="stat"><span class="sm">Lowest</span><b>${iMin<0?'--':esc(m.f(vals[iMin]))}</b><span class="sm">${iMin<0?'':esc(out[iMin].full)}</span></div><div class="stat"><span class="sm">Nights recorded</span><b>${nights}</b><span class="sm">${T.range==='year'?'this year':'of '+out.length}</span></div><div class="stat"><span class="sm">Buzzer wake-ups</span><b>${bzN}</b><span class="sm">during sleep</span></div></div></section>`;
+  MOUNT.push(()=>slotChart($('#tf'),{kind:m.kind,c:m.c,lab:out.map(s=>s.lab),v:vals,lo:per.map(p=>p.l),hi:per.map(p=>p.h),max:m.max,ax:m.ax,ref:m.ref&&m.ref(),lines:m.lines,
+    tip:i=>`<b>${esc(out[i].full)}</b><br>${vals[i]==null?'No record':(T.range==='year'?'Average ':'')+esc(m.f(vals[i]))}${m.kind==='range'&&per[i].l!=null?`<br>Range ${esc(m.f(per[i].l))} – ${esc(m.f(per[i].h))}`:''}${per[i].n>1&&T.range!=='year'?'<br>'+per[i].n+' recordings':''}${T.range==='year'&&per[i].n?`<br>${per[i].n} nights`:''}`,
+    click:i=>{if(T.range==='year'){T.range='month';T.anchor=out[i].d;render()}else if(out[i].ns[0])location.hash='#night-'+out[i].ns[0].id}}));
+  return h;
+}
+
+/* records */
+function recordsView(){
+  let h=`<h1>Records</h1>${demoBar()}`;
+  if(!S.nights.length)return h+emptyState()+dataCard();
+  let cur='',months=0,more=false;h+=`<section class="card">`;
+  for(const n of S.nights){const mk=fmtD(n.end,{month:'long',year:'numeric'});if(mk!==cur){if(++months>S.recN){more=true;break}h+=`${cur?'</div>':''}<h2 style="margin:${cur?'22px':'0'} 0 4px">${esc(mk)}</h2><div>`;cur=mk}
+    const a=analyze(n),sv=sev(a.ahi);
+    h+=`<a class="rec" href="#night-${esc(n.id)}"><span class="score" style="background:color-mix(in srgb,var(${qual(a.score).c}) 22%,var(--card))">${a.score}%</span><span><span class="d">${esc(fmtD(n.end))}</span><br><span class="sm">${fmtDur(a.tst)} asleep · ${a.wakes.length} wake${a.wakes.length===1?'':'s'}${a.bz?` · ${a.bz} by buzzer`:''}</span></span><span class="m hide">SpO₂ low ${a.spMin??'--'}%<br><span class="sm">Breath ${f0(a.brAvg)}/min</span></span><span class="m">AHI ${f1(a.ahi)}<br><span class="sm">${esc(sv.k)}</span></span><span class="hide">${icon('fwd')}</span></a>`}
+  return h+`</div>${more?`<button class="btn ghost" data-act="more" style="margin-top:14px">Show earlier months</button>`:''}</section>`+dataCard();
+}
+function dataCard(){return `<section class="card" style="margin-top:14px"><h2>Export and backup</h2><p class="lbl" style="margin-top:0">Records live in this browser on this device. Export them to keep a backup, move them to another phone, or open the CSV in Excel for your report.</p>
+  <div class="row"><button class="btn ghost" data-act="exp-json">${icon('down')}Download backup (.json)</button><button class="btn ghost" data-act="exp-csv">${icon('down')}Download table (.csv)</button><button class="btn ghost" data-act="copy-csv">${icon('copy')}Copy table</button><label class="btn ghost">${icon('up')}Import backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div><div class="sm" id="dmsg" style="margin-top:8px" role="status"></div></section>`}
+
+/* profile */
+function profileView(){
+  const f=(k,l,t='text',x='')=>`<label class="field">${l}<input id="p-${k}" data-k="${k}" type="${t}" value="${esc(P[k])}" ${x}></label>`;
+  return `<h1>Profile</h1><section class="card"><h2>Patient</h2><div class="form">${f('name','Full name')}${f('age','Age','number','min="0" max="120"')}${f('target','Sleep goal (hours)','number','min="4" max="12" step="0.5"')}</div>
+   <label class="field" style="margin-top:14px">Notes for the doctor (medication, CPAP use, how you felt)<textarea id="p-notes" data-k="notes">${esc(P.notes)}</textarea></label></section>
+   <section class="card" style="margin-top:14px"><h2>Doctor</h2><div class="form">${f('doctor','Name')}${f('doctorRole','Speciality')}${f('doctorPhone','Phone','tel')}</div></section>
+   <section class="card" style="margin-top:14px"><h2>Device</h2><div class="form">${f('bleName','Bluetooth name')}${f('svc','BLE service UUID')}</div>
+   <label style="margin-top:14px;font-size:15px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start"><input type="checkbox" id="p-alarm" data-k="alarm" ${P.alarm?'checked':''} style="width:22px;height:22px;min-height:22px;margin:1px 0 0"> Also sound and vibrate this phone on warnings and alarms (the buzzer on the device stays the main alarm)</label>
+   <p class="lbl">Characteristics used: Live <code>…7501</code>, Alert <code>…7502</code>, Summary <code>…7503</code>, Command <code>…7504</code>, plus optional Status <code>…7505</code> (movement and buzzer) and ECG waveform <code>…7506</code>. Over USB the same text lines are read from the serial port at 115200 baud.</p>
+   <p class="lbl" style="margin-bottom:0">Connecting needs Chrome or Edge on a computer or Android phone, with this page opened from its own https address or file (not inside another page). Safari on iPhone does not support Web Bluetooth.</p></section>
+   <section class="card" style="margin-top:14px"><h2>Data</h2><div class="row"><button class="btn ghost" data-act="del-all">${icon('trash')}Delete all my records</button></div><div class="sm" style="margin-top:8px">${S.nights.length} nights stored on this device.</div></section>
+   <p class="foot">Apnea Telemonitor is the companion site for a student prototype built for BIME 441 (Biomedical Sensors) at Beirut Arab University. The telemedicine link is simulated inside this page. Thresholds are starting points and have not been validated on patients.</p>`;
+}
+
+/* ---------- live connection ---------- */
+const LV={state:'off',name:'',hr:null,sp:null,br:null,mv:false,bz:false,hasStatus:false,since:0,ev:0,ahi:null,sevTxt:'',log:[],hist:[],brh:[],ecg:new Float32Array(1000),ecgI:0,ecgT:0,last:0,warnUntil:0,note:''};
+const C={kind:null,dev:null,cmd:null,port:null,reader:null,stop:false};
+const enc=new TextEncoder(),dec=new TextDecoder();
+const U=k=>P.svc.toLowerCase().replace(/^([0-9a-f]{4})7500/,`$1${k}`);
+let SIM=null;const now=()=>SIM?SIM.t:Date.now();
+const num=(s,k)=>{const m=s.match(new RegExp(k+':(-?[\\d.]+)'));return m?+m[1]:null};
+function log(lvl,txt,t=now()){LV.log.unshift({lvl,txt,t});if(LV.log.length>60)LV.log.pop()}
+function onLine(line,t=now()){
+  line=String(line).trim();if(!line)return;
+  if(line.startsWith('ECG:')){for(const x of line.slice(4).split(','))if(x!==''&&!isNaN(x))pushEcg(+x);return}
+  if(line.startsWith('SEN:')){for(const m of line.matchAll(/\b(ECG|PPG|IMU|E|P|I)=([01])/g)){const k={E:'ecg',P:'ppg',I:'imu'}[m[1]]||m[1].toLowerCase();HX[k]=+m[2]}return}
+  if(/^EV:.*AHI:/.test(line)){LV.ev=num(line,'EV')??LV.ev;LV.ahi=num(line,'AHI');LV.sevTxt=({NORM:'NORMAL',MOD:'MODERATE',SEV:'SEVERE'})[(line.split(',')[2]||'').trim()]||(line.split(',')[2]||'').trim();return paint()}
+  if(/^(EV:|WARN|CRIT|CLEAR|START|WAIT)/.test(line))return onAlert(line,t);
+  if(line.startsWith('MV:')){LV.hasStatus=true;LV.mv=num(line,'MV')===1;const b=num(line,'BZ');if(b!=null)LV.bz=b===1;return}
+  if(line.startsWith('HR:')){LV.hr=num(line,'HR');LV.sp=num(line,'SP');LV.br=num(line,'BR');LV.last=Date.now();if(LV.sp!=null)LV.spT=Date.now();if(LV.br!=null||(LV.hasStatus&&LV.mv))LV.brT=Date.now();
+    LV.brh.push(LV.br);if(LV.brh.length>180)LV.brh.shift();LV.hist.push(LV.hr);if(LV.hist.length>180)LV.hist.shift();
+    if(LV.state==='calib'&&(SIM||Date.now()-LV.since>60000))LV.state='ok';
+    if(LV.state==='warn'&&Date.now()>LV.warnUntil)LV.state='ok';
+    REC.sec(t,{hr:LV.hr,sp:LV.sp,br:LV.br,mv:LV.hasStatus?LV.mv:(LV.br==null&&LV.hr!=null),bz:LV.bz});paint()}
+}
+function onAlert(s,t){
+  let m;
+  if(s.startsWith('CLEAR')){LV.state='ok';LV.bz=false;log('ok','Alarm cleared, back to normal',t);return paint()}
+  if(s==='WAIT'){if(LV.state!=='wait'){LV.state='wait';log('info','Waiting for the START button on the device')}return paint()}
+  if(s==='START'){LV.state='calib';LV.since=Date.now();log('ok','START pressed, monitoring started');return paint()}
+  if((m=s.match(/^EV:(\d+),(CEN|OBS),(\d+)s?,(-?\d+)/))){const e={t,type:m[2],dur:+m[3],drop:Math.abs(+m[4])};LV.ev=+m[1];REC.event(e);log('info',`${e.type==='CEN'?'Central':'Suspected obstructive'} event #${m[1]} · ${e.dur} s · −${e.drop}% SpO₂`,t);return paint()}
+  let a=null;
+  if((m=s.match(/NOBREATH:(\d+)/)))a={lvl:'CRIT',txt:`No breathing ${m[1]} s`};
+  else if((m=s.match(/SPO2:(\d+)/)))a={lvl:'CRIT',txt:`Low SpO₂ ${m[1]}%`};
+  else if(s.startsWith('WARN')){m=s.match(/(\d+)\s*EV\/(\d+)\s*MIN/i);a={lvl:'WARN',txt:m?`${m[1]} events in ${m[2]} min`:'Many events'}}
+  if(!a)return;
+  const ongoing=a.lvl==='CRIT'&&LV.state==='crit';
+  if(a.lvl==='CRIT'){LV.state='crit';LV.bz=true}else{if(LV.state!=='crit')LV.state='warn';LV.warnUntil=Date.now()+10000;REC.buzz()}
+  if(ongoing&&LV.log[0]&&LV.log[0].lvl==='crit'){LV.log[0].txt=a.txt;REC.updateCrit(a.txt)}else{log(a.lvl==='CRIT'?'crit':'warn',a.txt,t);REC.alert({t,...a})}
+  alarm(a.lvl==='CRIT'?4:3);paint();
+}
+function pushEcg(v){LV.ecg[LV.ecgI]=v;LV.ecgI=(LV.ecgI+1)%LV.ecg.length;LV.ecgT=Date.now();LV.ecgSeen=1}
+let AC=null;
+function alarm(k){if(!P.alarm||(SIM&&SIM.speed>1))return;try{AC=AC||new AudioContext();for(let i=0;i<k;i++){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.28;o.frequency.value=2700;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.12,t);g.gain.setValueAtTime(0,t+.16);o.start(t);o.stop(t+.18)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(k>3?[300,100,300,100,300]:[150,80,150,80,150])}catch(e){}}
+function framed(){try{return window.top!==window}catch(e){return true}}
+function blocked(what,err){LV.note=framed()?`This preview frame blocks ${what}. Open Apnea Telemonitor from its own address (for example GitHub Pages) or as a local file in Chrome to connect the ESP32. The demo device works here.`:`${what} isn't available in this browser${err?` (${err})`:''}. Use Chrome or Edge on a computer or Android phone.`;paint(true)}
+async function connectBLE(){
+  if(!navigator.bluetooth)return blocked('Bluetooth');
+  try{const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:P.bleName}],optionalServices:[P.svc.toLowerCase()]});
+    C.dev=dev;C.stop=false;dev.addEventListener('gattserverdisconnected',()=>{if(C.kind==='ble'&&!C.stop){LV.state='lost';log('warn','Bluetooth lost, reconnecting…');paint(true);setTimeout(()=>reBLE(0),2000)}});
+    await gattUp();C.kind='ble';connected(dev.name||P.bleName)}
+  catch(e){if(/SecurityError|NotAllowed|permission/i.test(e.name+e.message)&&framed())blocked('Bluetooth');else if(e.name!=='NotFoundError'){LV.note=`Couldn't connect: ${e.message}`;paint(true)}}
+}
+async function gattUp(){const srv=await C.dev.gatt.connect(),s=await srv.getPrimaryService(P.svc.toLowerCase());
+  for(const [k,u] of [['live','7501'],['alert','7502'],['sum','7503'],['status','7505'],['ecg','7506']]){try{const c=await s.getCharacteristic(U(u));c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;if(k==='ecg'){for(let i=0;i+1<v.byteLength;i+=2)pushEcg(v.getInt16(i,true))}else onLine(dec.decode(v))});await c.startNotifications()}catch(e){}}
+  try{C.cmd=await s.getCharacteristic(U('7504'))}catch(e){C.cmd=null}}
+async function reBLE(k){if(C.kind!=='ble'||C.stop)return;try{await gattUp();LV.state='ok';log('ok','Reconnected');paint(true)}catch(e){setTimeout(()=>reBLE(k+1),Math.min(15000,2000*(k+1)))}}
+async function connectUSB(){
+  if(!navigator.serial)return blocked('USB serial');
+  let port;try{port=await navigator.serial.requestPort();await port.open({baudRate:115200})}catch(e){if(/Security|NotAllowed|permission/i.test(e.name+e.message)&&framed())blocked('USB serial');else if(e.name!=='NotFoundError'){LV.note=`Couldn't open the port: ${e.message}`;paint(true)}return}
+  C.port=port;C.kind='usb';C.stop=false;connected('ESP32 over USB');
+  let buf='';try{while(port.readable&&!C.stop){C.reader=port.readable.getReader();try{for(;;){const {value,done}=await C.reader.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){onLine(buf.slice(0,i));buf=buf.slice(i+1)}}}finally{C.reader.releaseLock()}}}catch(e){log('warn','USB connection lost');addNote('crit','Monitor disconnected: USB cable lost. Alarms still sound on the device.')}
+  if(C.kind==='usb')disconnect();
+}
+function connected(name){LV.name=name;LV.since=Date.now();LV.state='calib';LV.note='';LV.hasStatus=false;HX={};LV.ecgSeen=0;LV.spT=LV.brT=Date.now();for(const k in H)H[k]=1;log('ok',`Connected to ${name}`);paint(true)}
+async function disconnect(){const k=C.kind;C.stop=true;C.kind=null;
+  try{if(k==='ble'&&C.dev&&C.dev.gatt.connected)C.dev.gatt.disconnect()}catch(e){}
+  try{if(k==='usb'){if(C.reader)await C.reader.cancel().catch(()=>{});await C.port.close().catch(()=>{})}}catch(e){}
+  if(SIM){SIM.stop();SIM=null}
+  for(const k in H)H[k]=1;LV.state='off';LV.hr=LV.sp=LV.br=null;LV.bz=false;log('info','Disconnected');paint(true)}
+async function send(cmd){try{if(C.kind==='ble'&&C.cmd)await C.cmd.writeValue(enc.encode(cmd));else if(C.kind==='usb'){const w=C.port.writable.getWriter();await w.write(enc.encode(cmd+'\n'));w.releaseLock()}else if(SIM)SIM.cmd(cmd);else return;log('info',cmd==='SILENCE'?'Alarm silenced for 60 s':'Counters reset on device')}catch(e){log('warn',`Command failed: ${e.message}`)}paint(true)}
+
+/* demo device: speaks the same text protocol as the firmware */
+class Sim{
+  constructor(speed){this.speed=speed;this.t=Date.now();this.s=0;this.next=40;this.ap=null;this.mvLeft=0;this.awake=0;this.ev=0;this.bz=0;this.mute=0;this.ph=0;this.off={ecg:0,ppg:0,imu:0,link:0};
+    this.iv=setInterval(()=>{for(let k=0;k<this.speed;k++){this.t+=1000;this.step()}},1000);
+    this.eiv=speed===1?setInterval(()=>this.ecg(),40):null}
+  stop(){clearInterval(this.iv);clearInterval(this.eiv)}
+  toggle(k){this.off[k]^=1;if(k!=='link')this.emit(`SEN:ECG=${1-this.off.ecg},PPG=${1-this.off.ppg},IMU=${1-this.off.imu}`);paint(true)}
+  cmd(c){if(c==='SILENCE'){this.mute=60}if(c==='RESET')this.ev=0}
+  emit(x){onLine(x,this.t)}
+  step(){if(this.off.link)return;const s=++this.s,R=Math.random;let hr=62+3*Math.sin(s/90)+(R()-.5)*2,sp=96+(R()<.2?1:0),br=14+Math.round(Math.sin(s/200)),mv=0;
+    if(this.mute>0)this.mute--;
+    if(this.mvLeft>0){this.mvLeft--;mv=1;br=null}else if(!this.ap&&R()<1/1100)this.mvLeft=8+Math.floor(R()*10);
+    if(this.awake>0){this.awake--;mv=1;br=null;hr+=10}else if(!this.ap&&R()<1/10000)this.awake=150+Math.floor(R()*240);
+    if(!this.ap&&!mv&&s>=this.next)this.ap={s0:s,dur:11+Math.floor(R()*(R()<.3?16:9)),cen:R()<.6,drop:3+Math.floor(R()*5),crit:false};
+    if(this.ap){const a=this.ap,e=s-a.s0;
+      if(e<a.dur){if(a.cen)br=null;sp=Math.round(96-Math.min(a.drop,Math.max(0,e-6)*.5));
+        if(a.cen&&e>=20&&(e-20)%10===0){a.crit=true;this.bz=this.mute?0:1;this.emit(`CRIT,NOBREATH:${e}s`)}}
+      else{const p=e-a.dur;sp=Math.round(96-a.drop*Math.max(0,1-p/15));hr+=12*Math.max(0,1-p/20);
+        if(p===0&&a.crit){this.bz=0;this.emit('CLEAR');if(R()<.6)this.awake=120+Math.floor(R()*180)}
+        if(p===30){this.ev++;this.emit(`EV:${this.ev},${a.cen?'CEN':'OBS'},${a.dur}s,-${a.drop}%`);this.ap=null;this.next=s+120+Math.floor(R()*700)}}}
+    if(this.off.ppg)sp=null;if(this.off.imu)br=null;if(this.off.ecg&&this.off.ppg)hr=null;this.hr=hr;this.emit(`MV:${mv},BZ:${this.bz}`);this.emit(`HR:${hr==null?'--':Math.round(hr)},SP:${sp==null?'--':sp},BR:${br==null?'--':br}`);
+    if(s%10===0){const h=s/3600,ahi=h>=1/6?this.ev/h:0;this.emit(`EV:${this.ev},AHI:${ahi.toFixed(1)},${ahi<5?'NORMAL':ahi<15?'MILD':ahi<30?'MODERATE':'SEVERE'}`)}}
+  ecg(){if(this.off.ecg)return;const f=(this.hr||62)/60/250;for(let k=0;k<10;k++){this.ph=(this.ph+f)%1;const p=this.ph,g=(c,w,a)=>a*Math.exp(-((p-c)**2)/(2*w*w));pushEcg(2048+600*(g(.18,.025,.12)+g(.36,.008,-.12)+g(.39,.01,1.2)+g(.42,.01,-.25)+g(.65,.045,.3))+(Math.random()-.5)*12)}}
+}
+
+/* night recorder: per-second readings folded into one-minute rows */
+const REC={n:null,b:null,saved:0,
+  nb(m){return{m,hr:[],sp:[],br:[],mv:0,n:0,bz:0}},
+  start(){this.n={id:'',start:now(),end:now(),step:60,hr:[],sp:[],br:[],mv:[],bz:[],events:[],alerts:[]};this.b=this.nb(0);log('ok','Night recording started');paint(true)},
+  flush(){const b=this.b,n=this.n;n.hr.push(b.hr.length?Math.round(avg(b.hr)):null);n.sp.push(b.sp.length?lo(b.sp):null);n.br.push(b.br.length?Math.round(avg(b.br)):null);n.mv.push(b.n?+(b.mv/b.n).toFixed(2):null);n.bz.push(b.bz);this.b=this.nb(b.m+1)},
+  sec(t,d){if(!this.n)return;const m=Math.floor((t-this.n.start)/MIN);while(this.b.m<m)this.flush();const b=this.b;b.n++;if(d.hr!=null)b.hr.push(d.hr);if(d.sp!=null)b.sp.push(d.sp);if(d.br!=null)b.br.push(d.br);if(d.mv)b.mv++;if(d.bz)b.bz=1;this.n.end=t;
+    if(Date.now()-this.saved>20000){this.saved=Date.now();DB.setMeta('current',{n:this.n,b:this.b})}},
+  event(e){if(this.n)this.n.events.push(e)},buzz(){if(this.b)this.b.bz=1},
+  alert(a){if(this.n){this.n.alerts.push(a);this.b.bz=1}},
+  updateCrit(txt){if(!this.n)return;const l=this.n.alerts[this.n.alerts.length-1];if(l&&l.lvl==='CRIT')l.txt=txt},
+  async stop(){if(!this.n)return;if(this.b.n)this.flush();const n=this.n;this.n=null;this.b=null;await DB.setMeta('current',null);S.pending=null;
+    if(n.hr.length<10){log('warn','Recording under 10 minutes, not saved');return paint(true)}
+    await saveNight(n);log('ok','Night saved to records');location.hash='#night-'+n.id}};
+async function saveNight(n){let id=dkey(n.end),k=2;while(S.nights.some(x=>x.id===id))id=`${dkey(n.end)}-${k++}`;n.id=id;delete n.demo;await DB.put(n);S.real.unshift(n);S.real.sort((a,b)=>b.start-a.start);setData()}
+
+function liveView(){
+  return `<h1>Live monitor</h1><div id="lv-note"></div><div id="lv-banner"></div><section class="card" id="lv-health" style="margin-bottom:14px"></section>
+   <div class="g2"><section class="card" id="lv-conn"></section><section class="card lilac" id="lv-rec"></section></div>
+   <div class="tiles"><section class="card peach span2"><div class="hd"><span class="t">Heart rate · ECG</span><span class="icb">${icon('heart')}</span></div><div class="row" style="align-items:flex-end;gap:16px"><div class="big" id="v-hr">--</div><span class="sm" id="v-ecgcap"></span></div><div class="fig" style="min-height:110px"><canvas class="ecg" id="ecg" aria-label="ECG waveform"></canvas></div></section>
+   <section class="card sky"><div class="hd"><span class="t">SpO₂</span><span class="icb">${icon('drop')}</span></div><div class="big" id="v-sp">--</div><div class="sm">Finger sensor (MAX30102)</div></section>
+   <section class="card butter"><div class="hd"><span class="t">Tonight</span><span class="icb">${icon('pulse')}</span></div><div class="big" id="v-ev">0<span class="unit">events</span></div><div class="sm" id="v-ahi">AHI shows after 10 minutes</div></section>
+   <section class="card sage span2 brs"><div class="hd"><span class="t">Breath rate · MPU6050 on the abdomen</span><span class="icb">${icon('wind')}</span></div><div class="row" style="align-items:flex-end;gap:14px"><div class="big" id="v-br">--</div><span class="tag" id="v-brz"></span></div><div class="sm" id="v-mv">Belly sensor (MPU6050)</div><div id="v-brh"></div><div class="sm">Last 3 minutes. Normal sleeping range 12–20 breaths/min.</div></section>
+   <section class="card span2"><h2>Alert log</h2><div class="list" id="lv-log"></div></section></div>`;
+}
+let PS='';
+function paint(force){
+  const ch=$('#chip');if(ch)ch.innerHTML=chipHtml();
+  if(S.view!=='live')return;
+  const st={off:['st-off','info','Not connected','Connect the monitor to see live readings.'],calib:['st-warn','pulse','Calibrating','Learning normal breathing, SpO₂ and heart rate (about 60 s). Lie still.'],ok:['st-ok','pulse','Breathing normally',LV.name],warn:['st-warn','alert','Warning: many events','Five or more events in 10 minutes. The device beeped 3 times.'],crit:['st-crit','bell',LV.log[0]&&LV.log[0].lvl==='crit'?LV.log[0].txt:'Critical alarm','The buzzer is sounding on the device.'],wait:['st-warn','info','Waiting to start','Press the START button on the device. Monitoring begins after the press.'],lost:['st-warn','bt','Connection lost','Reconnecting to the monitor. Local alarms keep working on the device.']}[LV.state];
+  $('#lv-banner').innerHTML=`<div class="banner ${st[0]}" role="status">${icon(st[1])}<div>${esc(st[2])}<div class="sub">${esc(st[3])}</div></div></div>`;
+  drawHealth();
+  $('#lv-note').innerHTML=LV.note?`<div class="note">${icon('info')}<span>${esc(LV.note)}</span></div>`:'';
+  $('#v-hr').innerHTML=`${f0(LV.hr)}<span class="unit">bpm</span>`;$('#v-sp').innerHTML=`${f0(LV.sp)}<span class="unit">%</span>`;$('#v-br').innerHTML=`${f0(LV.br)}<span class="unit">/min</span>`;{const z=LV.br==null?null:LV.br<12?['Slow','--warn']:LV.br>20?['Fast','--serious']:['Normal','--good'];$('#v-brz').innerHTML=z?`<span class="dot" style="background:var(${z[1]})"></span>${z[0]}`:'No valid reading';$('#v-brh').innerHTML=spark(LV.brh,'--c-br')}
+  $('#v-mv').textContent=LV.state==='off'?'Belly sensor (MPU6050)':(LV.hasStatus?LV.mv:LV.br==null)?'Moving, or breathing signal not valid':'Steady, belly sensor reading';
+  $('#v-ev').innerHTML=`${LV.ev}<span class="unit">event${LV.ev===1?'':'s'}</span>`;$('#v-ahi').textContent=LV.ahi!=null?`AHI ${f1(LV.ahi)} per hour · ${LV.sevTxt.toLowerCase()}`:'AHI shows after 10 minutes';
+  const sig=[C.kind,LV.state==='off',!!REC.n,!!S.pending,SIM&&SIM.speed,LV.log.length,LV.log[0]&&LV.log[0].txt,SIM&&JSON.stringify(SIM.off)].join('|');
+  if(REC.n){const el=$('#rec-el');if(el)el.textContent=fmtDur((REC.n.end-REC.n.start)/MIN)}
+  if(!force&&sig===PS)return;PS=sig;
+  const on=!!C.kind||!!SIM;
+  $('#lv-conn').innerHTML=on?`<div class="hd"><div class="t"><span class="icb" style="background:var(--bg)">${icon(C.kind==='usb'?'usb':C.kind==='ble'?'bt':'pulse')}</span><div><div>${esc(LV.name)}</div><div class="sm">${SIM?`Simulated patient${SIM.speed>1?', 1 minute per second':''}`:'Readings arrive once per second'}</div></div></div><button class="btn ghost s" data-act="disc">Disconnect</button></div>
+     <div class="row" style="margin-top:14px"><button class="btn ${LV.state==='crit'?'red':'ghost'}" data-act="silence">${icon('mute')}Silence alarm 60 s</button><button class="btn ghost" data-act="reset">${icon('reset')}Reset counters</button></div>${SIM?`<div class="sm" style="margin-top:12px">Test the notifications</div><div class="row" style="margin-top:6px">${[['ecg','ECG electrodes'],['ppg','finger sensor'],['imu','belly sensor'],['link','Bluetooth link']].map(x=>`<button class="btn ghost s" data-act="sim-off" data-v="${x[0]}">${SIM.off[x[0]]?'Reconnect':'Unplug'} ${x[1]}</button>`).join('')}</div>`:''}`
+   :`<h2>Connect the monitor</h2><p class="lbl" style="margin-top:0">Bluetooth works without a cable once the ESP32 is powered. USB reads the same messages while the board is plugged into this computer.</p>
+     <div class="row"><button class="btn" data-act="ble">${icon('bt')}Bluetooth</button><button class="btn ghost" data-act="usb">${icon('usb')}USB cable</button><button class="btn ghost" data-act="sim" data-v="1">${icon('play')}Demo device</button><button class="btn ghost" data-act="sim" data-v="60">Demo night, fast</button></div>`;
+  $('#lv-rec').innerHTML=S.pending&&!REC.n?`<h2>Unfinished recording found</h2><p style="margin-top:0">Started ${esc(fmtD(S.pending.n.start))} at ${esc(fmtT(S.pending.n.start))}, ${fmtDur(S.pending.n.hr.length)} recorded. The page was closed before End night.</p><div class="row"><button class="btn" data-act="pend-save">Save it</button><button class="btn ghost" data-act="pend-drop">Discard</button></div>`
+   :REC.n?`<div class="hd"><div><div class="lbl">Recording tonight since ${esc(fmtT(REC.n.start))}</div><div class="big" id="rec-el">${fmtDur((REC.n.end-REC.n.start)/MIN)}</div><div class="sm">${REC.n.events.length} events · ${REC.n.alerts.length} alarms so far. Keep this page open with the screen on.</div></div></div><div class="row" style="margin-top:12px"><button class="btn" data-act="rec-stop">${icon('stop')}End night and save</button></div>`
+   :`<h2>Night recording</h2><p class="lbl" style="margin-top:0">${on?'Press Start night when you get into bed. In the morning press End night: the site works out how long you slept, when you woke up and whether the buzzer woke you.':'Connect the monitor first, then start the night.'}</p><button class="btn" data-act="rec-start" ${on?'':'disabled style="opacity:.4"'}>${icon('moon')}Start night</button>`;
+  $('#lv-log').innerHTML=LV.log.length?LV.log.slice(0,14).map(x=>`<div class="li"><span class="tm">${esc(fmtT(x.t))}</span><span>${esc(x.txt)}</span><span class="dot" style="background:var(${{crit:'--crit',warn:'--warn',ok:'--good',info:'--ink3'}[x.lvl]})" aria-label="${x.lvl}"></span></div>`).join(''):'<p class="lbl" style="margin:0">Events, warnings and alarms from the device appear here.</p>';
+}
+function ecgLoop(){
+  const c=$('#ecg');
+  if(c&&(S.view==='live'||S.view==='ecg')){if(S.view==='ecg')ecgInfo(c);const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(W&&H){if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+    const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.lineWidth=2;x.lineJoin='round';x.strokeStyle=getComputedStyle(c).color;
+    const live=!!S.fr||Date.now()-LV.ecgT<2500,cap=$('#v-ecgcap');
+    if(live){const b=S.fr?S.fr.b:LV.ecg,N=b.length,EI=S.fr?S.fr.i:LV.ecgI;let mn=1e9,mxv=-1e9;for(const v of b){if(v<mn)mn=v;if(v>mxv)mxv=v}const sp=(mxv-mn)||1;x.beginPath();let pen=false;
+      for(let i=0;i<N;i++){const gap=(i-EI+N)%N;if(gap<14){pen=false;continue}const X=i/(N-1)*W,Y=H-6-(b[i]-mn)/sp*(H-12);pen?x.lineTo(X,Y):x.moveTo(X,Y);pen=true}x.stroke();if(cap)cap.textContent='Live ECG, last 4 s'}
+    else{const h=LV.hist.filter(v=>v!=null);if(h.length>1){const mn=Math.min(...h)-3,mxv=Math.max(...h)+3;x.beginPath();LV.hist.forEach((v,i)=>{if(v==null)return;const X=i/179*W,Y=H-6-(v-mn)/(mxv-mn)*(H-12);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}
+      if(cap)cap.textContent=LV.state==='off'?'':'Heart rate, last 3 min (ECG waveform stream not enabled)'}}}
+  requestAnimationFrame(ecgLoop);
+}
+
+/* ---------- triage, FHIR, telemedicine, sensors ---------- */
+function TRI(a,n){const r=[];let lv=0;
+  if(a.ahi!=null&&a.ahi>=15){lv=2;r.push(`AHI ${f1(a.ahi)}/h is moderate or severe`)}else if(a.ahi!=null&&a.ahi>=5){lv=1;r.push(`AHI ${f1(a.ahi)}/h is mild`)}
+  const cr=n.alerts.filter(x=>x.lvl==='CRIT').length;if(cr){lv=Math.max(lv,cr>2?2:1);r.push(`${cr} critical alarm${cr>1?'s':''}`)}
+  if(a.spMin!=null&&a.spMin<88){lv=2;r.push(`SpO₂ fell to ${a.spMin}%`)}else if(a.t90>=10){lv=Math.max(lv,1);r.push(`${a.t90} min under 90% SpO₂`)}
+  if(a.brLo+a.brHi>=30){lv=Math.max(lv,1);r.push(`${a.brLo+a.brHi} min with breath rate outside 12–20`)}
+  return{lv,k:['Stay home','Doctor review','Urgent review'][lv],c:['--good','--warn','--crit'][lv],r:r.length?r:['No rule triggered']}}
+function fhir(n){const a=analyze(n),pid='pseudo-'+[...(P.name||'demo')].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(16),when=new Date(n.end).toISOString();
+  const ob=(code,d,v,u,uc)=>({resource:{resourceType:'Observation',status:'preliminary',code:{coding:code?[{system:'http://loinc.org',code,display:d}]:[],text:d},subject:{reference:'Patient/'+pid},effectiveDateTime:when,valueQuantity:{value:+v,unit:u,system:'http://unitsofmeasure.org',code:uc}}});
+  const e=[['8867-4','Heart rate, night average',a.hrAvg,'beats/min','/min'],['59408-5','SpO2, night average',a.spAvg,'%','%'],['9279-1','Respiratory rate, night average',a.brAvg,'breaths/min','/min'],[null,'Respiratory rate, minutes outside 12-20',a.brLo+a.brHi,'min','min'],[null,'Estimated AHI',a.ahi,'events/h','/h'],[null,'Lowest SpO2',a.spMin,'%','%'],[null,'Minutes under 90% SpO2',a.t90,'min','min']].filter(x=>x[2]!=null).map(x=>ob(x[0],x[1],f1(x[2]),x[3],x[4]));
+  return{resourceType:'Bundle',type:'collection',timestamp:new Date().toISOString(),meta:{tag:[{display:'Student prototype, estimates only, not a medical device'}]},entry:e}}
+function teleView(){
+  const n=S.nights[0],a=n&&analyze(n),t=n&&TRI(a,n),pk=n?JSON.stringify(fhir(n)):'',raw=n?n.hr.length*60*17:0,on=LV.state!=='off';
+  const node=(i,tt,x,b)=>`<div class="node ${b?'built':''}"><span class="icb">${icon(i)}</span><b>${tt}</b><span class="sm">${x}</span><span class="tag">${b?'Built':'Simulated'}</span></div>`;
+  const li=(a,b,c)=>`<div class="li"><span class="tm">${a}</span><span>${b}</span><span class="sm">${c}</span></div>`;
+  return `<h1>Telemedicine link</h1><div class="note">${icon('info')}<span>The wearable and the phone link are built. The cloud, doctor portal and hospital record are a <b>simulation inside this page</b>: nothing leaves your device.</span></div>
+  <section class="card" style="margin-bottom:14px"><h2>Care pathway: patient to hospital</h2><div class="pipe">${node('pulse','Wearable','ESP32 with ECG, SpO₂, breathing',1)}${node('phone','Phone','BLE gateway and this dashboard',1)}${node('up','Cloud','HTTPS or MQTT over TLS, database')}${node('user','Doctor portal','Trends, AHI, alerts')}${node('cal','Hospital record','FHIR, referral, follow-up')}</div></section>
+  <div class="g3"><section class="card sage"><h2>Remote patient monitoring</h2>${on?`<div class="big">${f0(LV.br)}<span class="unit">breaths/min</span></div><div class="sm">HR ${f0(LV.hr)} bpm · SpO₂ ${f0(LV.sp)}% · ${esc(LV.name)}</div><div class="sm" style="margin-top:6px">Critical alarms are pushed to the on-call doctor while the patient sleeps at home.</div>`:`<p class="lbl" style="margin-top:0">The device is offline. Start the demo device on the Live tab to stream heart rate, SpO₂ and breath rate to the care team.</p><a class="btn ghost s" href="#live">${icon('pulse')}Open Live</a>`}</section>
+  <section class="card sky"><h2>Store-and-forward</h2>${n?`<p class="lbl" style="margin-top:0">Night of ${esc(fmtD(n.end))} is packed as ${JSON.parse(pk).entry.length} FHIR Observations: <b>${(pk.length/1024).toFixed(1)} KB</b> instead of about ${Math.round(raw/1024)} KB of raw one-second messages.</p>
+   <label style="display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:14px;margin-bottom:12px"><input type="checkbox" data-k="consent" ${P.consent?'checked':''} style="width:20px;height:20px;min-height:20px"> I consent to share this night's summary with my doctor.</label>
+   <div class="row"><button class="btn" data-act="tele-send">${icon('up')}Send to doctor</button><button class="btn ghost" data-act="tele-fhir">${icon('down')}FHIR .json</button></div><div class="sm" id="tmsg" style="margin-top:8px" role="status"></div>
+   ${P.sent.slice(0,3).map(x=>li(esc(fmtT(x.t)),`Delivered to portal`,x.kb+' KB')).join('')}`:'<p class="lbl" style="margin:0">Record or load a night first.</p>'}</section>
+  <section class="card butter"><h2>Tele-triage</h2>${n?`<div class="row">${tag({k:t.k,c:t.c})}<span class="sm">${esc(fmtD(n.end))}</span></div><ul style="margin:10px 0 0;padding-left:18px">${t.r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="sm" style="margin-bottom:0">Rules: AHI 5 and 15, any critical alarm, SpO₂ under 88%, 10 min under 90%, 30 min of breath rate outside 12–20. Teaching rules, not clinical.</p>`:'<p class="lbl" style="margin:0">No night to sort yet.</p>'}</section></div>
+  <div class="g2" style="margin-top:14px"><section class="card lilac"><h2>Teleconsultation</h2><div class="form"><label class="field">Preferred time<select data-k="consultSlot">${['Tomorrow morning','Tomorrow evening','This week','Next week'].map(o=>`<option ${P.consultSlot===o?'selected':''}>${o}</option>`).join('')}</select></label></div><label class="field" style="margin:12px 0">Reason<textarea data-k="consultReason" placeholder="Example: events every night, tired in the morning">${esc(P.consultReason)}</textarea></label><button class="btn" data-act="tele-consult">${icon('phone')}Request video consultation</button>
+   ${P.consults.slice(0,3).map(x=>li(esc(fmtD(x.t,{month:'short',day:'numeric'})),esc(x.why),esc(x.slot)+' · Requested')).join('')}${P.reply?`<div class="note" style="margin:12px 0 0">${icon('user')}<span><b>Doctor's reply:</b> ${esc(P.reply)}</span></div>`:''}</section>
+  <section class="card"><h2>What the doctor sees</h2><div class="hd"><div><div class="nm">${esc(P.name||'Patient')}${P.age?', '+esc(P.age):''}</div><div class="sm">${P.sent.length} package${P.sent.length===1?'':'s'} received · ${esc(P.doctor||'doctor not set')}</div></div>${n?tag({k:t.k,c:t.c}):''}</div>${spark(S.nights.slice(0,14).reverse().map(x=>analyze(x).ahi),'--c-ahi')}<div class="sm">AHI, last 14 nights</div>
+   <div class="list">${S.nights.slice(0,4).map(x=>{const y=analyze(x),z=TRI(y,x);return li(esc(fmtD(x.end,{month:'short',day:'numeric'})),`AHI ${f1(y.ahi)} · breath ${f0(y.brAvg)}/min`,`<span class="dot" style="background:var(${z.c})"></span> ${z.k}`)}).join('')}</div>
+   <label class="field" style="margin-top:12px">Doctor's reply to patient<textarea data-k="reply" placeholder="Advice or next step">${esc(P.reply)}</textarea></label></section></div>
+  <section class="card" style="margin-top:14px"><h2>Privacy and security</h2><div class="list">${[['Encrypted link','BLE pairing to the phone, TLS from phone to cloud'],['Pseudonymised ID','The FHIR file carries a hashed ID, not the name'],['Consent first','Nothing is sent until the box is ticked'],['Doctor-only access','Role-based login on the portal; HIPAA and GDPR principles'],['Works offline','Records stay in this browser and sync later']].map(x=>li('',`<b>${x[0]}</b>`,x[1])).join('')}</div></section>`;
+}
+function sensorsView(){
+  const D=[['wind','Breath rate','MPU6050 accelerometer on the abdomen','--c-br','Each breath tilts the sensor, so gravity falls differently on its three axes.',['50 Hz, ±2 g','0.1–0.7 Hz band-pass','RMS amplitude and zero-crossings','median of 5 intervals','breaths/min'],'Valid 6–42/min; ignored for 10 s after body movement. Amplitude under 25% of baseline for 10 s means no breathing.','br','/min'],
+  ['heart','Heart rate','AD8232 ECG front end, 3 electrodes','--c-hr','The heart’s electrical signal, about 1 mV, is amplified and filtered on the module.',['250 Hz, 12-bit ADC','5–15 Hz band-pass','derivative, squaring, window integration','adaptive threshold','bpm'],'Lead-off pins ignore the ECG when an electrode comes off; the finger pulse takes over.','hr',' bpm'],
+  ['drop','SpO₂','MAX30102 red and infrared LEDs','--c-sp','Oxygenated and deoxygenated blood absorb red and infrared light differently.',['100 Hz, 18-bit','DC (1 s mean) and AC (0.5–5 Hz)','R = (ACred/DCred) / (ACir/DCir)','SpO₂ = 110 − 25 × R','%'],'The formula is generic and needs calibration against a reference finger oximeter.','sp','%']];
+  return `<h1>Biosensor cascade</h1><p class="lbl" style="max-width:62ch">Three sensors, one decision: breathing stops, SpO₂ falls by 3% or more, heart rate rises by 10 bpm or more. The ESP32 counts the event only when the signals agree.</p>`+D.map(d=>`<section class="card sen" style="--sc:var(${d[3]});margin-bottom:14px"><div class="hd"><div class="t"><span class="icb" style="color:var(${d[3]})">${icon(d[0])}</span><div><div class="nm">${d[1]}</div><div class="sm">${d[2]}</div></div></div><div class="big" style="margin:0;font-size:38px">${f0(LV[d[7]])}<span class="unit">${d[8]}</span></div></div><p style="margin:12px 0 0">${d[4]}</p><div class="chain">${d[5].slice(0,4).map(x=>`<span>${esc(x)}</span>`).join('<span style="background:none;padding:5px 0">→</span>')}</div><div class="sm">${d[6]}</div></section>`).join('')+`<p class="foot">Live values show when the monitor or the demo device is connected on the Live tab.</p>`;
+}
+
+/* ---------- device health, notifications, ECG tab ---------- */
+let HX={};const H={link:1,ecg:1,ppg:1,imu:1},NT=[];
+const SENS=[['link','Monitor connection'],['ecg','ECG electrodes'],['ppg','Finger SpO₂ sensor'],['imu','Breathing sensor (belly)']];
+const MSG={link:'No data from the monitor. Alarms still sound on the device.',ecg:'Electrodes off or ECG stream stopped. Heart rate now comes from the finger.',ppg:'No finger on the sensor or no signal. SpO₂ checks are off.',imu:'No breathing signal. Check the belly strap.'};
+let TT=0;
+function showToast(sev,txt){const e=$('#toast');if(!e)return;e.className='toast'+(sev==='ok'?' ok':'');e.hidden=false;e.innerHTML=`${icon(sev==='ok'?'info':'alert')}<span style="flex:1">${esc(txt)}</span><button class="iconbtn" style="width:32px;height:32px;background:rgba(255,255,255,.2);color:#fff" data-act="toast-x" aria-label="Dismiss">✕</button>`;clearTimeout(TT);TT=setTimeout(()=>{e.hidden=true},sev==='ok'?5000:12000)}
+function addNote(sev,txt){NT.unshift({t:Date.now(),sev,txt});if(NT.length>40)NT.pop();showToast(sev,txt);drawHealth();
+  if(sev!=='ok'){alarm(3);try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Apnea Telemonitor',{body:txt})}catch(e){}}}
+function drawHealth(){const e=$('#lv-health');if(!e)return;const on=LV.state!=='off';let perm='';try{if(window.Notification)perm=Notification.permission==='granted'?'System alerts on':'Allow system alerts'}catch(x){}
+  const h=`<div class="hd"><h2 style="margin:0">Device health and notifications</h2>${perm?`<button class="btn ghost s" data-act="notif-perm">${icon('bell')}${perm}</button>`:''}</div><div class="hgrid">${SENS.map(([k,nm])=>`<div class="hs ${on&&!H[k]?'bad':''}"><span class="dot" style="background:var(${!on?'--ink3':H[k]?'--good':'--crit'})"></span><div><b>${nm}</b><div class="sm">${!on?'Not connected':H[k]?'Working':MSG[k]}</div></div></div>`).join('')}</div>${NT.length?`<div class="list">${NT.slice(0,5).map(x=>`<div class="li"><span class="tm">${esc(fmtT(x.t))}</span><span>${esc(x.txt)}</span><span class="dot" style="background:var(${x.sev==='ok'?'--good':'--crit'})"></span></div>`).join('')}</div>`:'<p class="sm" style="margin:0">Disconnections and sensor problems appear here and as a pop-up on every page.</p>'}`;
+  if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+function health(){const on=LV.state!=='off'&&(C.kind||SIM),t=Date.now();
+  if(!on){for(const k in H)H[k]=1;const a=$('.nav a[data-v=live]');if(a)a.classList.remove('alert');return}
+  const link=LV.state==='lost'||(t-LV.last>8000&&t-LV.since>8000);
+  const bad={link,ecg:HX.ecg!=null?HX.ecg===0:!!LV.ecgSeen&&t-LV.ecgT>3000,ppg:HX.ppg!=null?HX.ppg===0:LV.sp==null&&t-LV.spT>15000,imu:HX.imu!=null?HX.imu===0:LV.br==null&&t-LV.brT>(LV.hasStatus?45000:60000)};
+  if(LV.state==='wait')bad.ecg=bad.ppg=bad.imu=false;
+  for(const [k,nm] of SENS){if(link&&k!=='link')continue;const ok=bad[k]?0:1;if(H[k]!==ok){H[k]=ok;addNote(ok?'ok':'crit',ok?`${nm} is working again`:k==='link'?'Monitor disconnected. '+MSG.link:`${nm}: ${MSG[k]}`)}}
+  const a=$('.nav a[data-v=live]');if(a)a.classList.toggle('alert',Object.values(H).some(v=>!v))}
+setInterval(health,1000);
+function ecgView(){const fr=!!S.fr;
+  return `<h1>ECG signal</h1><div id="e-msg"></div><section class="card peach"><div class="hd" style="flex-wrap:wrap"><div class="row" style="gap:22px"><div><div class="lbl">Heart rate</div><div class="big" id="e-hr" style="margin:2px 0">--</div></div><div><div class="lbl">R–R interval</div><div class="big" id="e-rr" style="margin:2px 0;font-size:34px">--</div></div><div><div class="lbl">Electrodes</div><div class="nm" id="e-lead" style="margin-top:14px">--</div></div></div><button class="btn ghost s" data-act="ecg-freeze" id="e-fr">${icon(fr?'play':'stop')}${fr?'Resume':'Freeze'}</button></div>
+   <div class="fig ecgp" id="e-fig" style="min-height:300px;margin-top:14px;border-radius:8px;background-color:var(--card)"><canvas class="ecg" id="ecg" aria-label="ECG waveform"></canvas></div><div class="sm" style="margin-top:8px" id="v-ecgcap"></div></section>
+   <p class="foot">Paper grid: a small square is 0.04 s and a large square 0.2 s, so the trace shows 4 s. The gain adjusts itself, so height is not in mV. Signal: AD8232, sampled at 250 Hz.</p>`}
+function ecgInfo(c){const on=LV.state!=='off',set=(id,v)=>{const e=$(id);if(e&&e.textContent!==v)e.textContent=v};
+  set('#e-hr',LV.hr!=null?f0(LV.hr)+' bpm':'--');set('#e-rr',LV.hr?Math.round(60000/LV.hr)+' ms':'--');set('#e-lead',!on?'Not connected':H.ecg?'Connected':'Off');
+  const f=$('#e-fig');if(f&&c.clientWidth)f.style.setProperty('--u',c.clientWidth/100+'px');
+  const m=$('#e-msg'),live=Date.now()-LV.ecgT<2500,h=!on?'Connect the monitor on the Live tab, or start the demo device there.':(!live&&!S.fr)?'No ECG waveform is arriving. Check the electrodes, and that you pressed START on the device. Showing heart-rate history instead.':'';
+  if(m&&m.dataset.h!==h){m.dataset.h=h;m.innerHTML=h?`<div class="note">${icon('info')}<span>${esc(h)}</span></div>`:''}}
+
+/* ---------- tailored tips ---------- */
+function tipsFor(n,a){const T=[],add=(c,i,t,b,w)=>T.push({c,i,t,b,w}),tg=+P.target||8;
+  if(a.ahi==null)add('--ink3','info','Not enough sleep to estimate','Wear the monitor for at least half an hour of sleep so the AHI can be estimated.','Under 30 min asleep');
+  else if(a.ahi>=15)add('--crit','alert','Book a doctor review soon',`An estimated AHI of ${f1(a.ahi)}/h is in the ${sev(a.ahi).k.toLowerCase()} range. Send this night from the Telemedicine tab. Treatment such as CPAP or a dental device is decided after a proper sleep study.`,`AHI ${f1(a.ahi)}/h`);
+  else if(a.ahi>=5)add('--warn','info','Mild range: habits first, then ask',`An estimated AHI of ${f1(a.ahi)}/h is mild. Try the habits below for two weeks, keep recording, and show the trend to your doctor if it does not fall.`,`AHI ${f1(a.ahi)}/h`);
+  else add('--good','heart','Keep your routine','Your estimate is in the normal range. One night is a snapshot, so keep the same bedtime and record a few more nights.',`AHI ${f1(a.ahi)}/h`);
+  if(a.evO>a.evC)add('--c-sleep','moon','Sleep on your side, head slightly raised','Most pauses looked obstructive (airway narrowing). Many people have fewer events on their side than on their back. A body pillow or a slightly raised head end can help. Avoid alcohol and sedatives for 3–4 hours before bed, and treat a blocked nose.',`${a.evO} suspected obstructive vs ${a.evC} central`);
+  else if(a.evC>0)add('--c-sleep','heart','Central pauses: tell your doctor the cause may differ','Pauses with a still chest have other causes than a blocked airway, such as heart or nervous-system conditions, opioid pain medicine or high altitude. Mention any heart problem, stroke or opioid use, and do not change prescribed medicine yourself.',`${a.evC} central vs ${a.evO} suspected obstructive`);
+  if(a.spMin!=null&&(a.spMin<90||a.t90>=10))add('--c-sp','drop','Protect your oxygen readings',`SpO₂ fell to ${a.spMin}% and spent ${a.t90} min under 90%. Warm your hands and remove nail polish, because cold fingers and polish make the finger sensor read low. If low readings continue with a good fit, tell your doctor.`,`Lowest SpO₂ ${a.spMin}%`);
+  if(a.brLo+a.brHi>=30)add('--c-br','wind','Check the belly strap and your breathing rate',`Your breath rate was outside the usual 12–20 breaths/min for ${a.brLo+a.brHi} min. Make sure the strap is snug and does not ride up. A rate that stays fast or slow with a good fit is worth mentioning.`,`${a.brLo+a.brHi} min outside 12–20`);
+  if(a.bz>0)add('--crit','bell','Keep the buzzer on',`The buzzer woke you ${a.bz} time${a.bz>1?'s':''}. That is the alarm doing its job during a long pause. Note how you felt in the morning in Profile and tell your doctor how often it happens.`,`${a.bz} buzzer wake-up${a.bz>1?'s':''}`);
+  if(a.tst&&a.score<85)add('--c-sleep','moon','Move toward your sleep target',`You reached ${a.score}% of your ${tg} h target. Keep fixed bed and wake times, avoid caffeine in the afternoon and screens in the last hour before bed.`,`${fmtDur(a.tst)} asleep`);
+  if(a.tst&&a.eff<.85)add('--c-ahi','cal','Go to bed when sleepy',`You slept ${Math.round(a.eff*100)}% of your time in bed. Going to bed later, and getting up for something calm if you are awake after about 20 minutes, can improve this.`,`Efficiency ${Math.round(a.eff*100)}%`);
+  if(a.self>=3)add('--c-ahi','sun','Mention night-time waking',`You woke on your own ${a.self} times. Waking to pass urine is common with sleep apnea, so mention it to your doctor and limit fluids in the last 2 hours.`,`${a.self} awakenings`);
+  if(/cpap/i.test(P.notes||''))add('--good','heart','Keep using your CPAP','If your doctor prescribed CPAP, use it every night, clean the mask regularly and check it for leaks. Tell your doctor if it is uncomfortable instead of stopping.','Your notes mention CPAP');
+  add('--crit','alert','When to get urgent help','Never drive or use machinery when drowsy. Get urgent help for chest pain, severe breathlessness, or repeated alarms with SpO₂ under 88%.','Always');
+  return T}
+const tipStrip=()=>{const n=S.nights[0];if(!n)return'';const t=tipsFor(n,analyze(n))[0];return `<a class="tipstrip" href="#tips">${icon('bulb')}<span><b>For you:</b> ${t.t}</span><span class="sm" style="margin-left:auto">All tips</span></a>`};
+function tipsView(){const n=S.nights[0];if(!n)return `<h1>Tips for you</h1>`+emptyState();const a=analyze(n);
+  return `<h1>Tips for you</h1><p class="lbl" style="max-width:62ch">Chosen from your latest night, ${esc(fmtD(n.end))}. General guidance only; your doctor's advice comes first.</p><div class="tips">${tipsFor(n,a).map(x=>`<section class="card sen" style="--sc:var(${x.c})"><div class="t hd" style="justify-content:flex-start"><span class="icb" style="color:var(${x.c})">${icon(x.i)}</span><b>${x.t}</b></div><p style="margin:10px 0 8px">${x.b}</p><div class="sm">Why you see this: ${x.w}</div></section>`).join('')}</div>`}
+
+/* ---------- routing + actions ---------- */
+function render(){
+  ROs.forEach(r=>r.disconnect());ROs=[];MOUNT=[];hideTip();
+  const h=location.hash.slice(1)||'today';let v=h,html;
+  if(h.startsWith('night-')){const n=S.nights.find(x=>x.id===h.slice(6));html=n?nightView(n,false):`<h1>Night not found</h1><a class="btn" href="#records">Back to records</a>`;v='records'}
+  else if(h==='tips')html=tipsView();else if(h==='ecg')html=ecgView();else if(h==='tele')html=teleView();else if(h==='sensors')html=sensorsView();else if(h==='live')html=liveView();else if(h==='trends')html=trendsView();else if(h==='records')html=recordsView();else if(h==='profile')html=profileView();else{v='today';html=todayView()}
+  const changed=S.hash!==h;S.hash=h;S.view=h.startsWith('night-')?'night':v;
+  $('#main').innerHTML=html;MOUNT.forEach(f=>f());
+  $$('.nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(S.view==='live')paint(true);
+  if(changed)window.scrollTo(0,0);
+}
+addEventListener('hashchange',()=>{if(location.hash.slice(1)!==S.hash)render()});
+async function copyText(t,el){try{await navigator.clipboard.writeText(t);flash(el,'Copied')}catch(e){flash(el,'Copy blocked here')}}
+function flash(el,t){if(!el)return;const o=el.innerHTML;el.textContent=t;setTimeout(()=>{el.innerHTML=o},1600)}
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function download(name,type,text){if(DL){try{await DL.save({filename:name,data:text});return}catch(e){const m=$('#dmsg');if(m)m.textContent='Download was cancelled or blocked. Copy table still works.';return}}try{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){}const m=$('#dmsg');if(m)m.textContent='If no file appeared (some preview frames block downloads), use Copy table instead.'}
+function csv(){const r=[['night','bed','up','asleep_min','efficiency_pct','target_reached_pct','awakenings','buzzer_wakes','ahi','central','obstructive','spo2_avg','spo2_min','min_under_90','hr_avg','hr_min','hr_max','br_avg','br_min','br_max','br_outside_12_20_min']];
+  for(const n of S.nights){const a=analyze(n);r.push([dkey(n.end),fmtT(n.start),fmtT(n.end),a.tst,Math.round(a.eff*100),a.score,a.wakes.length,a.bz,a.ahi==null?'':f1(a.ahi),a.evC,a.evO,f0(a.spAvg),a.spMin??'',a.t90,f0(a.hrAvg),a.hrMin??'',a.hrMax??'',f0(a.brAvg),a.brMin??'',a.brMax??'',a.brLo+a.brHi])}
+  return r.map(x=>x.map(v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v).join(',')).join('\n')}
+let delArm=0;
+const ACT={
+  'hide-demo':()=>{S.demo=false;try{localStorage.setItem('apnea-demo','0')}catch(e){}setData();render()},
+  'show-demo':()=>{S.demo=true;try{localStorage.setItem('apnea-demo','1')}catch(e){}setData();render()},
+  more:()=>{S.recN+=3;const y=scrollY;render();scrollTo(0,y)},
+  ble:connectBLE,usb:connectUSB,disc:disconnect,
+  sim:b=>{if(SIM)SIM.stop();SIM=new Sim(+b.dataset.v);C.kind=null;connected(SIM.speed>1?'Demo device (fast night)':'Demo device');try{AC=AC||new AudioContext()}catch(e){}},
+  silence:()=>send('SILENCE'),reset:()=>{LV.ev=0;LV.ahi=null;send('RESET')},
+  'rec-start':()=>REC.start(),'rec-stop':()=>REC.stop(),
+  'pend-save':async()=>{const p=S.pending;S.pending=null;await DB.setMeta('current',null);REC.n=p.n;REC.b=p.b;await REC.stop()},
+  'pend-drop':async()=>{S.pending=null;await DB.setMeta('current',null);paint(true)},
+  range:b=>{T.range=b.dataset.v;render()},metric:b=>{T.metric=b.dataset.v;render()},
+  prev:()=>{if(T.range==='day'){const i=S.nights.findIndex(n=>n.id===T.night);if(i<S.nights.length-1)T.night=S.nights[i+1].id}else T.anchor=shift(T.anchor,T.range,-1);render()},
+  next:()=>{if(T.range==='day'){const i=S.nights.findIndex(n=>n.id===T.night);if(i>0)T.night=S.nights[i-1].id}else T.anchor=shift(T.anchor,T.range,1);render()},
+  'copy-night':b=>{const n=S.nights.find(x=>x.id===b.dataset.id);if(n)copyText(summaryText(n)+(P.notes?`\nPatient notes: ${P.notes}`:''),b)},
+  'del-night':async b=>{if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to delete';setTimeout(()=>{b.dataset.armed=''},4000);return}const id=b.dataset.id;await DB.del(id);S.real=S.real.filter(x=>x.id!==id);setData();location.hash='#records'},
+  'exp-json':()=>download(`apnea-records-${dkey(Date.now())}.json`,'application/json',JSON.stringify(S.nights)),
+  'exp-csv':()=>download(`apnea-nights-${dkey(Date.now())}.csv`,'text/csv',csv()),
+  'copy-csv':b=>copyText(csv(),b),
+  'tele-send':()=>{const n=S.nights[0];if(!n)return;if(!P.consent){const m=$('#tmsg');if(m)m.textContent='Tick the consent box first. Nothing is sent without it.';return}P.sent.unshift({t:Date.now(),id:n.id,kb:+(JSON.stringify(fhir(n)).length/1024).toFixed(1)});P.sent=P.sent.slice(0,8);saveP();render()},
+  'tele-fhir':()=>{const n=S.nights[0];if(n)download(`night-${n.id}-fhir.json`,'application/json',JSON.stringify(fhir(n),null,2))},
+  'tele-consult':()=>{P.consults.unshift({t:Date.now(),slot:P.consultSlot,why:(P.consultReason||'Follow-up on sleep results').slice(0,120)});P.consults=P.consults.slice(0,5);saveP();render()},
+  'ecg-freeze':()=>{S.fr=S.fr?null:{b:LV.ecg.slice(),i:LV.ecgI};const b=$('#e-fr');if(b)b.innerHTML=icon(S.fr?'play':'stop')+(S.fr?'Resume':'Freeze')},
+  'sim-off':b=>{if(SIM)SIM.toggle(b.dataset.v)},'toast-x':()=>{$('#toast').hidden=true},
+  'notif-perm':()=>{try{Notification.requestPermission().then(()=>drawHealth())}catch(e){}},
+  'del-all':async b=>{if(Date.now()-delArm>4000){delArm=Date.now();b.textContent='Tap again to delete everything';return}await DB.clear();S.real=[];setData();render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset&&t.dataset.k){P[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;saveP();if(t.dataset.k==='target'){AN=new WeakMap()}return}
+  if(t.id==='imp'&&t.files[0]){const m=$('#dmsg');try{const arr=JSON.parse(await t.files[0].text());if(!Array.isArray(arr))throw new Error('not a list of nights');let k=0;
+    for(const n of arr){if(!n||typeof n.start!=='number'||!Array.isArray(n.hr)||!Array.isArray(n.sp)||!Array.isArray(n.br))continue;const x={id:'',start:n.start,end:+n.end||n.start+n.hr.length*MIN,step:60,hr:n.hr,sp:n.sp,br:n.br,mv:Array.isArray(n.mv)?n.mv:n.hr.map(()=>0),bz:Array.isArray(n.bz)?n.bz:n.hr.map(()=>0),events:Array.isArray(n.events)?n.events:[],alerts:Array.isArray(n.alerts)?n.alerts:[]};await saveNight(x);k++}
+    render();const m2=$('#dmsg');if(m2)m2.textContent=`Imported ${k} night${k===1?'':'s'}.`}catch(err){if(m)m.textContent=`Couldn't import: ${err.message}`}}});
+addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&t.tagName==='TEXTAREA'){P[t.dataset.k]=t.value;saveP()}});
+setInterval(()=>{if(C.kind&&LV.state!=='off'&&LV.state!=='lost'&&Date.now()-LV.last>8000&&Date.now()-LV.since>8000&&!SIM){LV.hr=LV.sp=LV.br=null;paint()}},4000);
+
+(async()=>{await DB.open();S.real=((await DB.all())||[]).sort((a,b)=>b.start-a.start);const p=await DB.getMeta('current');if(p&&p.n&&p.n.hr)S.pending=p;
+  let pref=null;try{pref=localStorage.getItem('apnea-demo')}catch(e){}
+  S.demo=true;setData();render();requestAnimationFrame(ecgLoop)})();
+}
+</script>
+</body>
+</html>
